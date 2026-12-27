@@ -1,0 +1,243 @@
+:root{
+  --pink:#ff9ec4;
+  --purple:#b18cff;
+  --blue:#7dd3fc;
+  --bg1:#1a1033;
+  --bg2:#2d1b4e;
+  --glass:rgba(255,255,255,0.08);
+  --glass-border:rgba(255,255,255,0.18);
+  --text:#f5f0ff;
+  --text-dim:#c9bde8;
+}
+
+*{margin:0;padding:0;box-sizing:border-box;}
+
+body{
+  font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+  background:linear-gradient(135deg,var(--bg1) 0%,var(--bg2) 50%,#1e1440 100%);
+  color:var(--text);
+  min-height:100vh;
+  overflow-x:hidden;
+  position:relative;
+}
+
+/* ===== 星空背景 ===== */
+.stars{
+  position:fixed;inset:0;z-index:0;pointer-events:none;
+  background-image:
+    radial-gradient(2px 2px at 20% 30%, #fff, transparent),
+    radial-gradient(1px 1px at 60% 70%, #ffd6f0, transparent),
+    radial-gradient(2px 2px at 80% 20%, #c4b5fd, transparent),
+    radial-gradient(1px 1px at 40% 80%, #fff, transparent),
+    radial-gradient(1.5px 1.5px at 90% 60%, #a5f3fc, transparent),
+    radial-gradient(1px 1px at 10% 60%, #fff, transparent);
+  background-size:200% 200%;
+  animation:twinkle 8s ease-in-out infinite alternate;
+  opacity:.7;
+}
+@keyframes twinkle{
+  0%{background-position:0% 0%;opacity:.5;}
+  100%{background-position:100% 100%;opacity:.9;}
+}
+
+/* ===== 樱花飘落 ===== */
+.sakura{
+  position:fixed;top:-10px;z-index:1;pointer-events:none;
+  width:12px;height:12px;
+  background:radial-gradient(circle at 30% 30%, #ffd1e8, #ff9ec4);
+  border-radius:50% 0 50% 50%;
+  opacity:.8;
+  animation:fall linear infinite;
+}
+@keyframes fall{
+  0%{transform:translateY(-10vh) rotate(0deg) translateX(0);opacity:0;}
+  10%{opacity:.8;}
+  100%{transform:translateY(110vh) rotate(720deg) translateX(80px);opacity:0;}
+}
+
+/* ===== 布局 ===== */
+.container{
+  position:relative;z-index:2;
+  max-width:960px;margin:0 auto;
+  padding:60px 24px 80px;
+}
+
+/* ===== 顶部 hero ===== */
+.hero{
+  display:flex;align-items:center;gap:36px;
+  background:var(--glass);
+  border:1px solid var(--glass-border);
+  border-radius:28px;
+  padding:36px 40px;
+  backdrop-filter:blur(16px);
+  -webkit-backdrop-filter:blur(16px);
+  box-shadow:0 8px 40px rgba(177,140,255,.18);
+  animation:fadeUp .8s ease both;
+}
+@keyframes fadeUp{
+  from{opacity:0;transform:translateY(24px);}
+  to{opacity:1;transform:translateY(0);}
+}
+
+.avatar-wrap{
+  position:relative;flex-shrink:0;
+}
+.avatar{
+  width:120px;height:120px;border-radius:50%;
+  background:linear-gradient(135deg,var(--pink),var(--purple),var(--blue));
+  display:flex;align-items:center;justify-content:center;
+  font-size:48px;font-weight:700;color:#fff;
+  box-shadow:0 0 0 4px rgba(255,255,255,.12),0 0 30px rgba(255,158,196,.5);
+  animation:float 4s ease-in-out infinite;
+}
+@keyframes float{
+  0%,100%{transform:translateY(0);}
+  50%{transform:translateY(-8px);}
+}
+.avatar-ring{
+  position:absolute;inset:-8px;border-radius:50%;
+  border:2px dashed rgba(255,158,196,.5);
+  animation:spin 12s linear infinite;
+}
+@keyframes spin{to{transform:rotate(360deg);}}
+
+.hero-info h1{
+  font-size:32px;font-weight:800;
+  background:linear-gradient(90deg,var(--pink),var(--purple),var(--blue));
+  -webkit-background-clip:text;background-clip:text;
+  -webkit-text-fill-color:transparent;
+  margin-bottom:8px;
+}
+.typing{
+  font-size:15px;color:var(--text-dim);min-height:22px;
+  margin-bottom:14px;
+}
+.typing::after{
+  content:"|";animation:blink 1s step-end infinite;color:var(--pink);
+}
+@keyframes blink{50%{opacity:0;}}
+
+.tags{display:flex;flex-wrap:wrap;gap:8px;}
+.tag{
+  font-size:12px;padding:4px 12px;border-radius:999px;
+  background:rgba(177,140,255,.18);
+  border:1px solid rgba(177,140,255,.4);
+  color:#e0d4ff;
+}
+
+/* ===== 通用 section ===== */
+section{
+  margin-top:36px;
+  background:var(--glass);
+  border:1px solid var(--glass-border);
+  border-radius:24px;
+  padding:28px 32px;
+  backdrop-filter:blur(16px);
+  -webkit-backdrop-filter:blur(16px);
+  animation:fadeUp .8s ease both;
+}
+section:nth-child(2){animation-delay:.1s;}
+section:nth-child(3){animation-delay:.2s;}
+section:nth-child(4){animation-delay:.3s;}
+
+.section-title{
+  display:flex;align-items:center;gap:10px;
+  font-size:20px;font-weight:700;margin-bottom:20px;
+}
+.section-title::before{
+  content:"";width:4px;height:20px;border-radius:2px;
+  background:linear-gradient(180deg,var(--pink),var(--purple));
+}
+
+/* ===== 关于我 ===== */
+.about p{line-height:1.9;color:var(--text-dim);font-size:14.5px;}
+
+/* ===== 技能条 ===== */
+.skill{margin-bottom:16px;}
+.skill:last-child{margin-bottom:0;}
+.skill-head{
+  display:flex;justify-content:space-between;
+  font-size:13.5px;margin-bottom:6px;color:var(--text-dim);
+}
+.skill-bar{
+  height:8px;border-radius:999px;
+  background:rgba(255,255,255,.08);overflow:hidden;
+}
+.skill-fill{
+  height:100%;border-radius:999px;
+  background:linear-gradient(90deg,var(--pink),var(--purple),var(--blue));
+  width:0;transition:width 1.2s cubic-bezier(.4,0,.2,1);
+}
+
+/* ===== 作品卡片 ===== */
+.works{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:18px;}
+.work-card{
+  background:rgba(255,255,255,.05);
+  border:1px solid var(--glass-border);
+  border-radius:18px;
+  padding:20px;
+  transition:transform .3s ease,box-shadow .3s ease,border-color .3s ease;
+  cursor:pointer;
+  display:flex;flex-direction:column;align-items:flex-start;
+}
+.work-card:hover{
+  transform:translateY(-6px);
+  border-color:rgba(255,158,196,.6);
+  box-shadow:0 12px 30px rgba(255,158,196,.2);
+}
+.work-card h3{font-size:16px;margin-bottom:8px;color:#ffe4f2;}
+.work-card p{font-size:13px;color:var(--text-dim);line-height:1.7;}
+
+/* ===== 卡片内操作按钮 ===== */
+.card-btn{
+  display:inline-flex;align-items:center;gap:6px;
+  margin-top:14px;
+  padding:8px 16px;
+  border-radius:999px;
+  background:rgba(255,255,255,.06);
+  border:1px solid var(--glass-border);
+  color:var(--text);
+  font-size:13px;
+  font-family:inherit;
+  cursor:pointer;
+  transition:all .3s ease;
+}
+.card-btn:hover{
+  background:linear-gradient(135deg,rgba(255,158,196,.3),rgba(177,140,255,.3));
+  border-color:rgba(255,158,196,.6);
+  transform:translateY(-2px);
+  box-shadow:0 6px 18px rgba(255,158,196,.2);
+}
+.card-btn:active{
+  transform:translateY(0) scale(.97);
+}
+
+/* ===== 社交链接 ===== */
+.socials{display:flex;flex-wrap:wrap;gap:12px;}
+.social-btn{
+  display:inline-flex;align-items:center;gap:8px;
+  padding:10px 20px;border-radius:999px;
+  background:rgba(255,255,255,.06);
+  border:1px solid var(--glass-border);
+  color:var(--text);text-decoration:none;font-size:14px;
+  transition:all .3s ease;
+}
+.social-btn:hover{
+  background:linear-gradient(135deg,rgba(255,158,196,.3),rgba(177,140,255,.3));
+  border-color:rgba(255,158,196,.6);
+  transform:translateY(-2px);
+}
+
+/* ===== 页脚 ===== */
+footer{
+  text-align:center;margin-top:48px;
+  font-size:13px;color:rgba(201,189,232,.6);
+}
+
+/* ===== 响应式 ===== */
+@media(max-width:640px){
+  .hero{flex-direction:column;text-align:center;padding:28px 22px;}
+  .tags{justify-content:center;}
+  .hero-info h1{font-size:26px;}
+  section{padding:22px 20px;}
+}
