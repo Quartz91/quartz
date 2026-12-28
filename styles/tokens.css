@@ -1,0 +1,181 @@
+/* =========================================================
+   Quartz 设计令牌
+   所有颜色、阴影与编辑器配色都在这里集中管理，
+   组件样式只消费变量，方便继续扩展更多主题。
+   ========================================================= */
+:root {
+  color-scheme: dark;
+
+  --font-sans: "PingFang SC", "Microsoft YaHei", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+
+  --pink: #ff9ec4;
+  --purple: #b18cff;
+  --blue: #7dd3fc;
+
+  --bg1: #1a1033;
+  --bg2: #2d1b4e;
+  --bg3: #1e1440;
+  --page-bg: linear-gradient(135deg, var(--bg1) 0%, var(--bg2) 50%, var(--bg3) 100%);
+
+  --text: #f5f0ff;
+  --text-dim: #c9bde8;
+  --text-muted: rgba(201, 189, 232, .68);
+  --heading: #ffe4f2;
+  --tag-text: #e0d4ff;
+  --tag-border: rgba(177, 140, 255, .4);
+  --link: #ff9ec4;
+
+  --glass: rgba(255, 255, 255, .08);
+  --glass-border: rgba(255, 255, 255, .18);
+  --card: rgba(255, 255, 255, .05);
+  --card-hover: rgba(255, 255, 255, .08);
+  --panel: rgba(12, 6, 34, .42);
+  --panel-head: rgba(255, 255, 255, .04);
+
+  --pink-soft: rgba(255, 158, 196, .18);
+  --purple-soft: rgba(177, 140, 255, .18);
+  --selection: rgba(255, 158, 196, .3);
+  --focus: #ffd6ea;
+  --shadow: rgba(177, 140, 255, .18);
+  --shadow-pink: rgba(255, 158, 196, .2);
+
+  --stars-opacity: .7;
+  --stars-image:
+    radial-gradient(2px 2px at 20% 30%, #fff, transparent),
+    radial-gradient(1px 1px at 60% 70%, #ffd6f0, transparent),
+    radial-gradient(2px 2px at 80% 20%, #c4b5fd, transparent),
+    radial-gradient(1px 1px at 40% 80%, #fff, transparent),
+    radial-gradient(1.5px 1.5px at 90% 60%, #a5f3fc, transparent),
+    radial-gradient(1px 1px at 10% 60%, #fff, transparent);
+  --sakura-opacity: .8;
+  --sakura-image: radial-gradient(circle at 30% 30%, #ffd1e8, #ff9ec4);
+
+  --aura-1: rgba(255, 158, 196, .14);
+  --aura-2: rgba(125, 211, 252, .1);
+  --aura-3: rgba(177, 140, 255, .16);
+
+  --editor-bg: #130b29;
+  --editor-gutter-bg: #0f0822;
+  --editor-bar-bg: rgba(255, 255, 255, .045);
+  --editor-border: rgba(255, 255, 255, .1);
+  --editor-text: #e9e1ff;
+  --editor-muted: #8e7db3;
+  --editor-caret: #ff9ec4;
+  --editor-selection: rgba(177, 140, 255, .35);
+
+  --code-bg: rgba(10, 5, 26, .58);
+  --code-head: rgba(255, 255, 255, .04);
+  --inline-code-bg: rgba(177, 140, 255, .14);
+  --inline-code-border: rgba(177, 140, 255, .25);
+  --blockquote-bg: rgba(255, 158, 196, .06);
+  --table-border: rgba(255, 255, 255, .12);
+  --table-head: rgba(255, 255, 255, .05);
+  --scrollbar-thumb: rgba(201, 189, 232, .3);
+
+  --tok-keyword: #ff9ec4;
+  --tok-string: #a7e9c8;
+  --tok-number: #ffc78a;
+  --tok-comment: #8f7fae;
+  --tok-function: #9fd5ff;
+  --tok-tag: #ff9ec4;
+  --tok-attr: #a8c7ff;
+  --tok-property: #7dd3fc;
+  --tok-operator: #d9c2ff;
+  --tok-punctuation: #c9bde8;
+  --tok-boolean: #ffc78a;
+  --tok-constant: #ffc78a;
+
+  --toast-bg: rgba(22, 12, 48, .9);
+  --toast-text: #fff;
+
+  --radius-sm: 12px;
+  --radius-md: 18px;
+  --radius-lg: 24px;
+  --radius-xl: 28px;
+  --ease-out: cubic-bezier(.2, .8, .2, 1);
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+
+  --pink: #d85f95;
+  --purple: #7353d6;
+  --blue: #159bc9;
+
+  --bg1: #fff7fd;
+  --bg2: #f3ebff;
+  --bg3: #eaf7ff;
+  --page-bg: linear-gradient(135deg, var(--bg1) 0%, var(--bg2) 50%, var(--bg3) 100%);
+
+  --text: #2c1e43;
+  --text-dim: #685782;
+  --text-muted: rgba(85, 68, 112, .72);
+  --heading: #4a2462;
+  --tag-text: #5f4a8a;
+  --tag-border: rgba(115, 83, 214, .3);
+  --link: #b83e76;
+
+  --glass: rgba(255, 255, 255, .64);
+  --glass-border: rgba(151, 120, 220, .24);
+  --card: rgba(255, 255, 255, .55);
+  --card-hover: rgba(255, 255, 255, .8);
+  --panel: rgba(255, 255, 255, .5);
+  --panel-head: rgba(255, 255, 255, .4);
+
+  --pink-soft: rgba(216, 95, 149, .12);
+  --purple-soft: rgba(115, 83, 214, .1);
+  --selection: rgba(216, 95, 149, .22);
+  --focus: #a33d72;
+  --shadow: rgba(151, 120, 220, .18);
+  --shadow-pink: rgba(216, 95, 149, .18);
+
+  --stars-opacity: .24;
+  --stars-image:
+    radial-gradient(2px 2px at 20% 30%, rgba(115, 83, 214, .65), transparent),
+    radial-gradient(1px 1px at 60% 70%, rgba(216, 95, 149, .55), transparent),
+    radial-gradient(2px 2px at 80% 20%, rgba(115, 83, 214, .45), transparent),
+    radial-gradient(1px 1px at 40% 80%, rgba(21, 155, 201, .45), transparent),
+    radial-gradient(1.5px 1.5px at 90% 60%, rgba(21, 155, 201, .45), transparent),
+    radial-gradient(1px 1px at 10% 60%, rgba(151, 120, 220, .5), transparent);
+  --sakura-opacity: .42;
+  --sakura-image: radial-gradient(circle at 30% 30%, #ffe6f2, #f2a7c9);
+
+  --aura-1: rgba(255, 171, 207, .32);
+  --aura-2: rgba(125, 211, 252, .22);
+  --aura-3: rgba(177, 140, 255, .24);
+
+  --editor-bg: #fffaff;
+  --editor-gutter-bg: #f5eefc;
+  --editor-bar-bg: rgba(255, 255, 255, .55);
+  --editor-border: rgba(151, 120, 220, .2);
+  --editor-text: #332348;
+  --editor-muted: #8a7aa3;
+  --editor-caret: #c1487f;
+  --editor-selection: rgba(180, 148, 255, .22);
+
+  --code-bg: #f8f1fd;
+  --code-head: rgba(151, 120, 220, .08);
+  --inline-code-bg: rgba(115, 83, 214, .09);
+  --inline-code-border: rgba(115, 83, 214, .2);
+  --blockquote-bg: rgba(216, 95, 149, .07);
+  --table-border: rgba(115, 83, 214, .18);
+  --table-head: rgba(115, 83, 214, .06);
+  --scrollbar-thumb: rgba(115, 83, 214, .3);
+
+  --tok-keyword: #a6267d;
+  --tok-string: #10785a;
+  --tok-number: #a85a00;
+  --tok-comment: #7b6b93;
+  --tok-function: #285fc4;
+  --tok-tag: #a6267d;
+  --tok-attr: #285fc4;
+  --tok-property: #0b7783;
+  --tok-operator: #7a48ba;
+  --tok-punctuation: #76658f;
+  --tok-boolean: #a85a00;
+  --tok-constant: #a85a00;
+
+  --toast-bg: rgba(255, 255, 255, .95);
+  --toast-text: #2c1e43;
+}

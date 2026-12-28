@@ -1,0 +1,11 @@
+{
+  "name": "quartz-homepage",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Quartz 的个人主页：主题切换、Markdown 实验室、高亮代码编辑器与 DeepSeek AI 对话入口。",
+  "scripts": {
+    "dev": "node tools/dev-server.mjs",
+    "test": "node --test"
+  }
+}

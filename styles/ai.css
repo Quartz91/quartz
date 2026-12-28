@@ -1,0 +1,181 @@
+/* =========================================================
+   AI 对话入口：DeepSeek 官方跳转 + 问题复制助手
+   ========================================================= */
+.ai-card {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr);
+  gap: 24px;
+  overflow: hidden;
+  padding: 28px;
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-md);
+  background: var(--card);
+  transition: background-color .35s ease, border-color .35s ease;
+}
+
+.ai-card::before {
+  content: "";
+  position: absolute;
+  top: -80px;
+  right: -50px;
+  width: 240px;
+  height: 240px;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--pink-soft), transparent 68%);
+  pointer-events: none;
+}
+
+.ai-card > * {
+  position: relative;
+  z-index: 1;
+}
+
+.ai-intro {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.ai-badge {
+  padding: 4px 11px;
+  border: 1px solid var(--glass-border);
+  border-radius: 999px;
+  background: var(--pink-soft);
+  color: var(--text-dim);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: .08em;
+}
+
+.ai-intro h3 {
+  margin: 14px 0 9px;
+  color: var(--heading);
+  font-size: clamp(24px, 3.8vw, 30px);
+  font-weight: 800;
+  line-height: 1.3;
+  background: linear-gradient(90deg, var(--pink), var(--purple), var(--blue));
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.ai-intro p {
+  max-width: 42ch;
+  color: var(--text-dim);
+  font-size: 13.5px;
+  line-height: 1.8;
+}
+
+.ai-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 20px;
+  padding: 11px 20px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, var(--pink), var(--purple));
+  color: #1a1033;
+  font-size: 13.5px;
+  font-weight: 800;
+  text-decoration: none;
+  box-shadow: 0 10px 28px var(--shadow-pink);
+  transition: transform .25s ease, box-shadow .25s ease, filter .25s ease;
+}
+
+.ai-cta:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.05);
+  box-shadow: 0 14px 34px var(--shadow-pink);
+}
+
+.ai-cta:active {
+  transform: translateY(0) scale(.97);
+}
+
+.ai-cta-arrow {
+  display: inline-block;
+  font-size: 1.05em;
+  line-height: 1;
+  transition: transform .25s ease;
+}
+
+.ai-cta:hover .ai-cta-arrow {
+  transform: translate(2px, -2px);
+}
+
+.ai-composer {
+  display: flex;
+  flex-direction: column;
+  padding: 16px;
+  border: 1px solid var(--glass-border);
+  border-radius: 16px;
+  background: var(--panel);
+  transition: background-color .35s ease, border-color .35s ease;
+}
+
+.ai-composer label {
+  margin-bottom: 9px;
+  color: var(--text);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.ai-composer label span {
+  margin-left: 5px;
+  color: var(--text-muted);
+  font-weight: 400;
+}
+
+.ai-composer textarea {
+  width: 100%;
+  min-height: 100px;
+  padding: 11px 12px;
+  border: 1px solid var(--glass-border);
+  border-radius: 12px;
+  outline: none;
+  resize: vertical;
+  background: var(--card);
+  color: var(--text);
+  caret-color: var(--pink);
+  font-size: 13px;
+  line-height: 1.7;
+  transition: border-color .25s ease, box-shadow .25s ease, background-color .25s ease;
+}
+
+.ai-composer textarea::placeholder {
+  color: var(--text-muted);
+}
+
+.ai-composer textarea:focus {
+  border-color: var(--purple);
+  box-shadow: 0 0 0 3px var(--purple-soft);
+}
+
+.ai-composer-foot {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin-top: 11px;
+}
+
+.ai-submit {
+  padding: 9px 15px;
+  border-radius: 999px;
+  background: var(--card);
+  font-size: 12.5px;
+  line-height: 1.2;
+}
+
+.ai-submit:hover {
+  border-color: var(--pink);
+  background: linear-gradient(135deg, var(--pink-soft), var(--purple-soft));
+  box-shadow: 0 6px 18px var(--shadow-pink);
+  transform: translateY(-2px);
+}
+
+.ai-note {
+  color: var(--text-muted);
+  font-size: 11.5px;
+}

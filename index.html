@@ -1,16 +1,59 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-theme="dark">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>个人主页</title>
+<title>Quartz · 个人主页</title>
+<meta name="description" content="Quartz 的个人主页：作品集、Markdown 实验室、代码编辑器与 DeepSeek AI 对话入口。">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" id="themeColor" content="#1a1033">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="stylesheet" href="style.css">
+<script>
+  /* 主题引导：在样式计算前恢复上次选择，避免首屏闪烁。 */
+  (function () {
+    var theme = document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
+    try {
+      var saved = localStorage.getItem('quartz.theme');
+      if (saved === 'light' || saved === 'dark') theme = saved;
+    } catch (error) {
+      /* localStorage 不可用时使用默认深色主题。 */
+    }
+    document.documentElement.dataset.theme = theme;
+  })();
+</script>
 </head>
 <body>
 
+<a class="skip-link" href="#main">跳到主要内容</a>
+
 <div class="stars" aria-hidden="true"></div>
 
-<main class="container">
+<div class="quick-actions" aria-label="快捷操作">
+  <a class="quick-action" href="https://www.deepseek.com/" target="_blank" rel="noopener noreferrer" aria-label="前往 DeepSeek 免费对话" title="前往 DeepSeek 免费对话">
+    <svg class="quick-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Z"/>
+      <path d="M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8L19 16Z"/>
+    </svg>
+    <span class="quick-label">AI 对话</span>
+  </a>
+  <button class="quick-action theme-toggle" id="themeToggle" type="button" aria-label="切换到浅色主题" title="切换到浅色主题">
+    <svg class="quick-icon icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+      <circle cx="12" cy="12" r="4"/>
+      <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>
+    </svg>
+    <svg class="quick-icon icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M21 12.8A8.5 8.5 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/>
+    </svg>
+  </button>
+</div>
+
+<div class="file-notice" id="fileNotice" hidden>
+  <strong>需要本地服务器</strong>
+  <span>请在这个文件夹运行 <code>node tools/dev-server.mjs</code>，然后访问 <code>http://127.0.0.1:5173</code>，所有交互模块才能加载。</span>
+</div>
+
+<main class="container" id="main">
 
   <!-- Hero -->
   <header class="hero">
@@ -30,15 +73,25 @@
     </div>
   </header>
 
+  <nav class="page-nav" aria-label="页面导航">
+    <a href="#about">关于</a>
+    <a href="#skills">技能</a>
+    <a href="#works">作品</a>
+    <a href="#markdown">Markdown</a>
+    <a href="#code">代码编辑器</a>
+    <a href="#ai">AI 对话</a>
+    <a href="#contact">找到我</a>
+  </nav>
+
   <!-- 关于我 -->
-  <section class="about">
-    <h2 class="section-title">关于我</h2>
+  <section id="about" aria-labelledby="about-title">
+    <h2 class="section-title" id="about-title">关于我</h2>
     <p>先生不知何许人也，已不知其姓名</p>
   </section>
 
   <!-- 技能 -->
-  <section>
-    <h2 class="section-title">技能树</h2>
+  <section id="skills" aria-labelledby="skills-title">
+    <h2 class="section-title" id="skills-title">技能树</h2>
     <div class="skill">
       <div class="skill-head"><span>HTML / CSS</span><span>90%</span></div>
       <div class="skill-bar"><div class="skill-fill" data-width="90%"></div></div>
@@ -58,8 +111,8 @@
   </section>
 
   <!-- 作品 -->
-  <section>
-    <h2 class="section-title">作品集</h2>
+  <section id="works" aria-labelledby="works-title">
+    <h2 class="section-title" id="works-title">作品集</h2>
     <div class="works">
       <article class="work-card">
         <h3>🌸 樱花主题博客</h3>
@@ -77,14 +130,119 @@
     </div>
   </section>
 
+  <!-- Markdown 实验室 -->
+  <section id="markdown" class="lab-section" aria-labelledby="markdown-title">
+    <div class="section-head">
+      <div>
+        <h2 class="section-title" id="markdown-title">Markdown 实验室</h2>
+        <p class="section-hint">左侧编辑，右侧实时渲染。支持标题、列表、表格、引用、任务清单与代码块高亮。</p>
+      </div>
+      <div class="section-actions">
+        <button class="mini-btn" id="markdownReset" type="button">载入示例</button>
+        <button class="mini-btn" id="markdownClear" type="button">清空</button>
+      </div>
+    </div>
+
+    <div class="markdown-lab" id="markdownLab">
+      <div class="lab-pane">
+        <div class="pane-head">
+          <span class="pane-title">MARKDOWN</span>
+          <span class="pane-meta" id="markdownCount">0 行 · 0 字</span>
+        </div>
+        <textarea id="markdownInput" class="lab-textarea" spellcheck="false" placeholder="在这里写 Markdown…" aria-label="Markdown 源文"></textarea>
+      </div>
+      <div class="lab-pane">
+        <div class="pane-head">
+          <span class="pane-title">PREVIEW</span>
+          <span class="pane-meta">实时渲染</span>
+        </div>
+        <article id="markdownPreview" class="markdown-body" aria-label="Markdown 预览"></article>
+      </div>
+    </div>
+  </section>
+
+  <!-- 代码编辑器 -->
+  <section id="code" class="lab-section" aria-labelledby="code-title">
+    <div class="section-head">
+      <div>
+        <h2 class="section-title" id="code-title">代码编辑器</h2>
+        <p class="section-hint">原生实现的高亮编辑器，不依赖任何外部库。支持 HTML、CSS、JavaScript 与 JSON，内容会自动保存在本地。</p>
+      </div>
+    </div>
+
+    <div class="code-editor" id="codeEditor">
+      <div class="code-toolbar">
+        <div class="code-file">
+          <span class="window-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span class="code-file-name" id="codeFileName">script.js</span>
+        </div>
+        <div class="code-actions">
+          <label class="sr-only" for="codeLanguage">代码语言</label>
+          <span class="select-wrap">
+            <select id="codeLanguage" class="mini-select">
+              <option value="javascript">JavaScript</option>
+              <option value="html">HTML</option>
+              <option value="css">CSS</option>
+              <option value="json">JSON</option>
+            </select>
+          </span>
+          <button class="mini-btn" id="codeCopy" type="button">复制</button>
+          <button class="mini-btn" id="codeDownload" type="button">下载</button>
+          <button class="mini-btn" id="codeReset" type="button">示例</button>
+        </div>
+      </div>
+      <div class="code-body">
+        <div class="editor-gutter" aria-hidden="true"><div class="editor-gutter-inner" id="codeGutter"></div></div>
+        <div class="editor-stage">
+          <pre class="editor-highlight" aria-hidden="true"><code id="codeHighlight"></code></pre>
+          <textarea id="codeInput" class="editor-input" aria-label="代码编辑器" spellcheck="false" wrap="off" autocomplete="off" autocorrect="off" autocapitalize="off"></textarea>
+        </div>
+      </div>
+      <div class="code-footer">
+        <span id="codeStatus">JavaScript · 0 行</span>
+        <span class="code-hint">Tab 缩进 · Enter 自动缩进 · 自动保存</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- AI 对话 -->
+  <section id="ai" class="ai-section" aria-labelledby="ai-title">
+    <div class="section-head">
+      <div>
+        <h2 class="section-title" id="ai-title">AI 对话</h2>
+        <p class="section-hint">DeepSeek 网页版免费开放。本页不会代你发送消息，只负责把问题带到官网。</p>
+      </div>
+    </div>
+
+    <div class="ai-card">
+      <div class="ai-intro">
+        <span class="ai-badge">DeepSeek · 免费</span>
+        <h3>有想法，就去聊聊。</h3>
+        <p>点击进入 DeepSeek 官网，登录后即可开始对话。也可以先把问题写在这里，一键复制后带走。</p>
+        <a class="ai-cta" href="https://www.deepseek.com/" target="_blank" rel="noopener noreferrer">
+          <span>免费和 AI 对话</span>
+          <span class="ai-cta-arrow" aria-hidden="true">↗</span>
+        </a>
+      </div>
+      <div class="ai-composer">
+        <label for="aiPrompt">先写下你的问题 <span>可选</span></label>
+        <textarea id="aiPrompt" maxlength="2000" placeholder="例如：帮我规划一个现代前端学习路线"></textarea>
+        <div class="ai-composer-foot">
+          <button id="aiOpen" class="ai-submit" type="button">复制问题并打开 DeepSeek</button>
+          <span class="ai-note">打开后粘贴即可发送</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <!-- 社交 -->
-  <section>
-    <h2 class="section-title">找到我</h2>
+  <section id="contact" aria-labelledby="contact-title">
+    <h2 class="section-title" id="contact-title">找到我</h2>
     <div class="socials">
       <a class="social-btn" href="#">📮 邮箱</a>
       <a class="social-btn" href="#">🐙 GitHub</a>
       <a class="social-btn" href="#">🐦 Twitter</a>
-      <a class="social-btn" href="https://space.bilibili.com/291978399" target="_blank" rel="noopener">🎮 Bilibili</a>
+      <a class="social-btn" href="https://space.bilibili.com/291978399" target="_blank" rel="noopener noreferrer">🎮 Bilibili</a>
     </div>
   </section>
 
@@ -92,6 +250,14 @@
 
 </main>
 
-<script src="script.js"></script>
+<div class="toast-region" id="toastRegion" role="status" aria-live="polite" aria-atomic="true"></div>
+
+<script>
+  if (location.protocol === 'file:') {
+    var fileNotice = document.getElementById('fileNotice');
+    if (fileNotice) fileNotice.hidden = false;
+  }
+</script>
+<script type="module" src="script.js"></script>
 </body>
 </html>
