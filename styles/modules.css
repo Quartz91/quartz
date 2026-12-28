@@ -1,12 +1,12 @@
 /* =========================================================
-   模块切换：页面导航 + 单卡片舞台
+   模块视图：单卡片舞台
    ========================================================= */
 .module-stage {
   position: relative;
 }
 
 .js .module-stage {
-  margin-top: 36px;
+  margin-top: 16px;
 }
 
 /* 舞台内的卡片不再各自撑出外边距。 */
@@ -21,16 +21,4 @@
 
 .js .module-panel:not(.is-active) {
   display: none;
-}
-
-.page-nav a[aria-current="page"] {
-  color: var(--text);
-  border-color: var(--pink);
-  background: linear-gradient(135deg, var(--pink-soft), var(--purple-soft));
-  box-shadow: 0 4px 16px var(--shadow-pink);
-  transform: translateY(-1px);
-}
-
-.page-nav a[aria-current="page"]:hover {
-  color: var(--text);
 }

@@ -2,17 +2,6 @@
    组件层：快捷操作、Hero、技能、作品、按钮与 Toast
    ========================================================= */
 
-/* ===== 右上角快捷操作 ===== */
-.quick-actions {
-  position: fixed;
-  top: 18px;
-  right: 18px;
-  z-index: 40;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
 .quick-action {
   display: inline-flex;
   align-items: center;
@@ -70,36 +59,6 @@
 
 :root[data-theme="light"] .theme-toggle .icon-moon {
   display: block;
-}
-
-/* ===== 页内导航 ===== */
-.page-nav {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px;
-  margin-top: 22px;
-  animation: fadeUp .8s .04s ease both;
-}
-
-.page-nav a {
-  padding: 6px 13px;
-  border: 1px solid var(--glass-border);
-  border-radius: 999px;
-  background: var(--glass);
-  color: var(--text-dim);
-  font-size: 12px;
-  text-decoration: none;
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
-  transition: color .25s ease, border-color .25s ease, background-color .25s ease, transform .25s ease;
-}
-
-.page-nav a:hover {
-  color: var(--text);
-  border-color: var(--pink);
-  background: var(--card-hover);
-  transform: translateY(-1px);
 }
 
 /* ===== 顶部 Hero ===== */
@@ -284,8 +243,7 @@
 
 /* ===== 通用小按钮 ===== */
 .card-btn,
-.mini-btn,
-.ai-submit {
+.mini-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -314,8 +272,7 @@
 }
 
 .card-btn:active,
-.mini-btn:active,
-.ai-submit:active {
+.mini-btn:active {
   transform: translateY(0) scale(.97);
 }
 

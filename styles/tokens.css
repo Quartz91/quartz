@@ -28,6 +28,9 @@
 
   --glass: rgba(255, 255, 255, .08);
   --glass-border: rgba(255, 255, 255, .18);
+  --header-bg: rgba(24, 14, 54, .52);
+  --header-bg-scrolled: rgba(20, 12, 46, .94);
+  --header-shadow: 0 12px 34px rgba(10, 5, 26, .28);
   --card: rgba(255, 255, 255, .05);
   --card-hover: rgba(255, 255, 255, .08);
   --panel: rgba(12, 6, 34, .42);
@@ -118,6 +121,9 @@
 
   --glass: rgba(255, 255, 255, .64);
   --glass-border: rgba(151, 120, 220, .24);
+  --header-bg: rgba(255, 250, 255, .58);
+  --header-bg-scrolled: rgba(255, 252, 255, .96);
+  --header-shadow: 0 12px 34px rgba(151, 120, 220, .16);
   --card: rgba(255, 255, 255, .55);
   --card-hover: rgba(255, 255, 255, .8);
   --panel: rgba(255, 255, 255, .5);

@@ -2,9 +2,11 @@
 
 在原来的星夜 / 樱花玻璃拟态风格上，用**原生 ES Module**重新整理的个人主页。
 
+页面采用「首页卡片 + 模块视图」结构：首页由吸顶导航、Hero 和 7 张模块卡片组成；点击卡片或顶部导航后，模块卡片使用 anime.js 飞出/飞入，顶部吸顶导航可随时返回首页。
+
 ## 主要能力
 
-- **模块卡片切换**：导航不再滚动整页，而是切换当前模块卡片；卡片入场使用 [anime.js](https://animejs.com/) 5.1.0 的 `animate()`，支持浏览器前进/后退。
+- **首页卡片 + 模块视图**：首页展示全部模块卡片；点击卡片或导航时用 [anime.js](https://animejs.com/) 5.1.0 的 `animate()` 打开模块卡片，支持返回首页、浏览器前进/后退、移动端下拉菜单。
 - **主题切换**：深色星夜 + 浅色晨光，使用 `localStorage` 持久化，并支持多标签页同步。
 - **Markdown 实验室**：左侧编辑、右侧实时预览，支持标题、强调、删除线、链接、图片、引用、表格、嵌套列表、任务清单与代码块高亮。原始 HTML 会转义，链接协议会过滤 `javascript:` 等危险地址。
 - **代码编辑器**：原生高亮覆盖层，支持 HTML / CSS / JavaScript / JSON；有行号、Tab / Shift+Tab 缩进、Enter 自动缩进、复制、下载和按语言自动保存。
@@ -93,8 +95,9 @@ API 需要 Node 运行环境，**GitHub Pages 只能托管静态文件，不能�
 ├─ styles/
 │  ├─ tokens.css              深色 / 浅色主题令牌
 │  ├─ base.css                重置、背景、排版与 section
-│  ├─ components.css          快捷操作、Hero、按钮、Toast
-│  ├─ modules.css             模块切换与导航激活状态
+│  ├─ components.css          通用按钮、Hero、表单控件、Toast
+│  ├─ modules.css             单卡片模块舞台
+│  ├─ landing.css             吸顶导航、首页模块卡片、模块视图
 │  ├─ labs.css                Markdown 与代码编辑器
 │  ├─ ai.css                  AI 对话界面
 │  └─ responsive.css          响应式
@@ -103,7 +106,8 @@ API 需要 Node 运行环境，**GitHub Pages 只能托管静态文件，不能�
 │  ├─ data/samples.js         默认 Markdown / 代码示例
 │  ├─ modules/
 │  │  ├─ theme.js             主题切换
-│  │  ├─ module-switcher.js   模块切换 + anime.js 卡片入场
+│  │  ├─ site-header.js       吸顶导航与移动端菜单
+│  │  ├─ view-router.js       首页 / 模块视图路由与 anime.js 动画
 │  │  ├─ markdown.js          Markdown 解析与渲染
 │  │  ├─ highlighter.js       语法高亮器
 │  │  ├─ markdown-lab.js      Markdown 交互
@@ -137,7 +141,8 @@ API 需要 Node 运行环境，**GitHub Pages 只能托管静态文件，不能�
 - 换主题色：改 `styles/tokens.css` 的 `:root` 与 `:root[data-theme="light"]`。
 - 换示例：改 `js/data/samples.js`。
 - 加语言：在 `js/modules/highlighter.js` 增加规则集，并在 `js/data/samples.js` 补充语言元数据。
-- 改卡片动画：改 `js/modules/module-switcher.js` 里的 `INCOMING` / `OUTGOING`。
+- 改首页卡片：改 [index.html](./index.html) 里的 `.module-card`，样式在 `styles/landing.css`。
+- 改卡片飞入动画：改 `js/modules/view-router.js` 里的 `INCOMING` / `OUTGOING`。
 - 换 API Key：改 `.env` 后重启服务。
 
 ## 测试
@@ -150,6 +155,7 @@ npm test
 
 ```powershell
 node tests/markdown.test.mjs
+node tests/config.test.mjs
 node tests/quota.test.mjs
 node tests/deepseek.test.mjs
 node tests/server.test.mjs
