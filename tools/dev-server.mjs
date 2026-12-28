@@ -1,82 +1,37 @@
 /* =========================================================
-   零依赖本地预览服务器
-   用法：node tools/dev-server.mjs
+   Quartz 服务入口
+   - 静态站点 + DeepSeek API 代理 + 按 IP 限流
+   - 本地运行：node tools/dev-server.mjs
+   - 生产运行：npm start（同样是你自己的 Node 进程）
    ========================================================= */
-import { createServer } from 'node:http';
-import { readFile, stat } from 'node:fs/promises';
-import { extname, resolve, sep } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { loadConfig, loadEnvFile } from '../server/config.mjs';
+import { createQuartzServer } from '../server/app.mjs';
 
-const root = resolve(fileURLToPath(new URL('..', import.meta.url)));
-const host = process.env.HOST || '127.0.0.1';
-const port = Number(process.env.PORT) || 5173;
+loadEnvFile();
+const config = loadConfig();
+const server = createQuartzServer({ config });
 
-const MIME_TYPES = {
-  '.css': 'text/css; charset=utf-8',
-  '.gif': 'image/gif',
-  '.html': 'text/html; charset=utf-8',
-  '.ico': 'image/x-icon',
-  '.jpeg': 'image/jpeg',
-  '.jpg': 'image/jpeg',
-  '.js': 'text/javascript; charset=utf-8',
-  '.json': 'application/json; charset=utf-8',
-  '.md': 'text/markdown; charset=utf-8',
-  '.mjs': 'text/javascript; charset=utf-8',
-  '.png': 'image/png',
-  '.svg': 'image/svg+xml',
-  '.txt': 'text/plain; charset=utf-8',
-  '.webp': 'image/webp'
-};
+server.listen(config.port, config.host, () => {
+  const apiState = config.deepseek.apiKey
+    ? `已配置（${config.deepseek.model}）`
+    : '未配置（请复制 .env.example 为 .env 并填写 DEEPSEEK_API_KEY）';
 
-function send(response, status, message) {
-  response.writeHead(status, { 'Content-Type': 'text/plain; charset=utf-8' });
-  response.end(message);
+  console.log(`Quartz 服务已启动：http://${config.host}:${config.port}`);
+  console.log(`DeepSeek API：${apiState}`);
+  console.log(
+    `每个 IP 额度：${config.limits.rateLimitPerMinute} 次/分钟，`
+    + `${config.limits.rateLimitPerDay} 次/天，`
+    + `${config.limits.dailyTokenLimit} tokens/天`
+  );
+});
+
+server.on('error', (error) => {
+  console.error(`[server] ${error.message}`);
+  process.exitCode = 1;
+});
+
+for (const signal of ['SIGINT', 'SIGTERM']) {
+  process.on(signal, () => {
+    server.close(() => process.exit(0));
+  });
 }
-
-const server = createServer(async (request, response) => {
-  if (request.method !== 'GET' && request.method !== 'HEAD') {
-    send(response, 405, 'Method Not Allowed');
-    return;
-  }
-
-  try {
-    const requestUrl = new URL(request.url ?? '/', `http://${request.headers.host ?? 'localhost'}`);
-    let pathname = decodeURIComponent(requestUrl.pathname);
-    if (pathname === '/') pathname = '/index.html';
-
-    const filePath = resolve(root, `.${pathname}`);
-    if (filePath !== root && !filePath.startsWith(`${root}${sep}`)) {
-      send(response, 403, 'Forbidden');
-      return;
-    }
-
-    const fileInfo = await stat(filePath).catch(() => null);
-    if (!fileInfo || !fileInfo.isFile()) {
-      send(response, 404, 'Not Found');
-      return;
-    }
-
-    const data = await readFile(filePath);
-    const contentType = MIME_TYPES[extname(filePath).toLowerCase()] ?? 'application/octet-stream';
-
-    response.writeHead(200, {
-      'Content-Type': contentType,
-      'Content-Length': data.length,
-      'Cache-Control': 'no-store'
-    });
-
-    if (request.method === 'HEAD') {
-      response.end();
-      return;
-    }
-
-    response.end(data);
-  } catch (error) {
-    console.error(error);
-    send(response, 500, 'Internal Server Error');
-  }
-});
-
-server.listen(port, host, () => {
-  console.log(`Quartz 本地预览已启动：http://${host}:${port}`);
-});

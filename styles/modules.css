@@ -1,0 +1,36 @@
+/* =========================================================
+   模块切换：页面导航 + 单卡片舞台
+   ========================================================= */
+.module-stage {
+  position: relative;
+}
+
+.js .module-stage {
+  margin-top: 36px;
+}
+
+/* 舞台内的卡片不再各自撑出外边距。 */
+.js .module-stage > .module-panel {
+  margin-top: 0;
+}
+
+/* JS 启用后，只有当前模块显示；卡片入场由 anime.js 控制。 */
+.js .module-stage > .module-panel {
+  animation: none;
+}
+
+.js .module-panel:not(.is-active) {
+  display: none;
+}
+
+.page-nav a[aria-current="page"] {
+  color: var(--text);
+  border-color: var(--pink);
+  background: linear-gradient(135deg, var(--pink-soft), var(--purple-soft));
+  box-shadow: 0 4px 16px var(--shadow-pink);
+  transform: translateY(-1px);
+}
+
+.page-nav a[aria-current="page"]:hover {
+  color: var(--text);
+}

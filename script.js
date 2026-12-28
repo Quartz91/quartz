@@ -3,6 +3,7 @@
    只做模块装配与初始化，具体功能拆在 js/modules/ 中。
    ========================================================= */
 import { initTheme } from './js/modules/theme.js';
+import { initModuleSwitcher } from './js/modules/module-switcher.js';
 import { initTyping } from './js/modules/typing.js';
 import { initSkillBars } from './js/modules/skill-bars.js';
 import { initSakura } from './js/modules/sakura.js';
@@ -13,6 +14,7 @@ import { initPageDownload } from './js/modules/page-download.js';
 
 const MODULES = [
   ['主题切换', initTheme],
+  ['模块切换', initModuleSwitcher],
   ['打字机', initTyping],
   ['技能条', initSkillBars],
   ['樱花装饰', initSakura],

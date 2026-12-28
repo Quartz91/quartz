@@ -3,9 +3,13 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Quartz 的个人主页：主题切换、Markdown 实验室、高亮代码编辑器与 DeepSeek AI 对话入口。",
+  "description": "Quartz 的个人主页：模块卡片切换、主题切换、Markdown 实验室、高亮代码编辑器与 DeepSeek API 对话。",
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "dev": "node tools/dev-server.mjs",
+    "start": "node tools/dev-server.mjs",
     "test": "node --test"
   }
 }

@@ -38,7 +38,7 @@ export const MARKDOWN_SAMPLE = [
   '',
   '---',
   '',
-  '[前往 DeepSeek](https://www.deepseek.com/) · [跳到代码编辑器](#code)'
+  '[前往 DeepSeek](https://www.deepseek.com/) · [打开代码编辑器](#code) · [和 AI 对话](#ai)'
 ].join('\n');
 
 export const CODE_LANGUAGES = {

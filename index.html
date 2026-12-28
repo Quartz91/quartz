@@ -4,11 +4,13 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Quartz · 个人主页</title>
-<meta name="description" content="Quartz 的个人主页：作品集、Markdown 实验室、代码编辑器与 DeepSeek AI 对话入口。">
+<meta name="description" content="Quartz 的个人主页：模块卡片切换、作品集、Markdown 实验室、代码编辑器与 DeepSeek AI 对话。">
 <meta name="color-scheme" content="dark light">
 <meta name="theme-color" id="themeColor" content="#1a1033">
+<meta name="quartz-api-base" content="">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="stylesheet" href="style.css">
+<link rel="modulepreload" href="vendor/anime.esm.min.js">
 <script>
   /* 主题引导：在样式计算前恢复上次选择，避免首屏闪烁。 */
   (function () {
@@ -20,6 +22,7 @@
       /* localStorage 不可用时使用默认深色主题。 */
     }
     document.documentElement.dataset.theme = theme;
+    document.documentElement.classList.add('js');
   })();
 </script>
 </head>
@@ -30,12 +33,12 @@
 <div class="stars" aria-hidden="true"></div>
 
 <div class="quick-actions" aria-label="快捷操作">
-  <a class="quick-action" href="https://www.deepseek.com/" target="_blank" rel="noopener noreferrer" aria-label="前往 DeepSeek 免费对话" title="前往 DeepSeek 免费对话">
+  <a class="quick-action" href="https://www.deepseek.com/" target="_blank" rel="noopener noreferrer" aria-label="打开 DeepSeek 官网" title="打开 DeepSeek 官网">
     <svg class="quick-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
       <path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Z"/>
       <path d="M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8L19 16Z"/>
     </svg>
-    <span class="quick-label">AI 对话</span>
+    <span class="quick-label">DeepSeek</span>
   </a>
   <button class="quick-action theme-toggle" id="themeToggle" type="button" aria-label="切换到浅色主题" title="切换到浅色主题">
     <svg class="quick-icon icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
@@ -73,24 +76,28 @@
     </div>
   </header>
 
-  <nav class="page-nav" aria-label="页面导航">
-    <a href="#about">关于</a>
-    <a href="#skills">技能</a>
-    <a href="#works">作品</a>
-    <a href="#markdown">Markdown</a>
-    <a href="#code">代码编辑器</a>
-    <a href="#ai">AI 对话</a>
-    <a href="#contact">找到我</a>
+  <nav class="page-nav" aria-label="页面模块">
+    <a href="#about" data-module="about" aria-current="page">关于</a>
+    <a href="#skills" data-module="skills">技能</a>
+    <a href="#works" data-module="works">作品</a>
+    <a href="#markdown" data-module="markdown">Markdown</a>
+    <a href="#code" data-module="code">代码编辑器</a>
+    <a href="#ai" data-module="ai">AI 对话</a>
+    <a href="#contact" data-module="contact">找到我</a>
   </nav>
 
+  <div class="sr-only" id="moduleStatus" role="status" aria-live="polite"></div>
+
+  <div class="module-stage" id="moduleStage">
+
   <!-- 关于我 -->
-  <section id="about" aria-labelledby="about-title">
+  <section id="about" class="module-panel is-active" aria-labelledby="about-title">
     <h2 class="section-title" id="about-title">关于我</h2>
     <p>先生不知何许人也，已不知其姓名</p>
   </section>
 
   <!-- 技能 -->
-  <section id="skills" aria-labelledby="skills-title">
+  <section id="skills" class="module-panel" aria-labelledby="skills-title">
     <h2 class="section-title" id="skills-title">技能树</h2>
     <div class="skill">
       <div class="skill-head"><span>HTML / CSS</span><span>90%</span></div>
@@ -111,7 +118,7 @@
   </section>
 
   <!-- 作品 -->
-  <section id="works" aria-labelledby="works-title">
+  <section id="works" class="module-panel" aria-labelledby="works-title">
     <h2 class="section-title" id="works-title">作品集</h2>
     <div class="works">
       <article class="work-card">
@@ -131,7 +138,7 @@
   </section>
 
   <!-- Markdown 实验室 -->
-  <section id="markdown" class="lab-section" aria-labelledby="markdown-title">
+  <section id="markdown" class="module-panel lab-section" aria-labelledby="markdown-title">
     <div class="section-head">
       <div>
         <h2 class="section-title" id="markdown-title">Markdown 实验室</h2>
@@ -162,7 +169,7 @@
   </section>
 
   <!-- 代码编辑器 -->
-  <section id="code" class="lab-section" aria-labelledby="code-title">
+  <section id="code" class="module-panel lab-section" aria-labelledby="code-title">
     <div class="section-head">
       <div>
         <h2 class="section-title" id="code-title">代码编辑器</h2>
@@ -206,37 +213,51 @@
   </section>
 
   <!-- AI 对话 -->
-  <section id="ai" class="ai-section" aria-labelledby="ai-title">
+  <section id="ai" class="module-panel ai-section" aria-labelledby="ai-title">
     <div class="section-head">
       <div>
         <h2 class="section-title" id="ai-title">AI 对话</h2>
-        <p class="section-hint">DeepSeek 网页版免费开放。本页不会代你发送消息，只负责把问题带到官网。</p>
+        <p class="section-hint">通过本站服务端调用 DeepSeek API。API Key 只保存在服务端环境变量中，不会发到浏览器；每个 IP 都受分钟、每日请求数与每日 token 额度限制。</p>
+      </div>
+      <div class="section-actions">
+        <button class="mini-btn" id="aiClear" type="button">清空对话</button>
       </div>
     </div>
 
-    <div class="ai-card">
-      <div class="ai-intro">
-        <span class="ai-badge">DeepSeek · 免费</span>
-        <h3>有想法，就去聊聊。</h3>
-        <p>点击进入 DeepSeek 官网，登录后即可开始对话。也可以先把问题写在这里，一键复制后带走。</p>
-        <a class="ai-cta" href="https://www.deepseek.com/" target="_blank" rel="noopener noreferrer">
-          <span>免费和 AI 对话</span>
-          <span class="ai-cta-arrow" aria-hidden="true">↗</span>
-        </a>
-      </div>
-      <div class="ai-composer">
-        <label for="aiPrompt">先写下你的问题 <span>可选</span></label>
-        <textarea id="aiPrompt" maxlength="2000" placeholder="例如：帮我规划一个现代前端学习路线"></textarea>
-        <div class="ai-composer-foot">
-          <button id="aiOpen" class="ai-submit" type="button">复制问题并打开 DeepSeek</button>
-          <span class="ai-note">打开后粘贴即可发送</span>
+    <div class="ai-chat" id="aiChat">
+      <div class="ai-chat-head">
+        <div class="ai-identity">
+          <span class="ai-orb" aria-hidden="true"></span>
+          <div>
+            <strong>DeepSeek</strong>
+            <span class="ai-connection" id="aiConnection">正在连接 API…</span>
+          </div>
         </div>
+        <span class="ai-quota" id="aiQuota">额度加载中…</span>
+      </div>
+
+      <div class="ai-messages" id="aiMessages" role="log" aria-live="polite" aria-relevant="additions text"></div>
+
+      <form class="ai-composer" id="aiForm" aria-label="DeepSeek 对话">
+        <label class="sr-only" for="aiPrompt">输入你的问题</label>
+        <textarea id="aiPrompt" rows="2" maxlength="4000" placeholder="问问 DeepSeek…" aria-describedby="aiHint"></textarea>
+        <button class="ai-send" id="aiSend" type="submit" disabled>
+          <span>发送</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M5 12h14M13 6l6 6-6 6"/>
+          </svg>
+        </button>
+      </form>
+
+      <div class="ai-chat-foot">
+        <span id="aiHint">Enter 发送 · Shift+Enter 换行 · AI 生成内容可能有误</span>
+        <a href="https://www.deepseek.com/" target="_blank" rel="noopener noreferrer">DeepSeek 官网 ↗</a>
       </div>
     </div>
   </section>
 
   <!-- 社交 -->
-  <section id="contact" aria-labelledby="contact-title">
+  <section id="contact" class="module-panel" aria-labelledby="contact-title">
     <h2 class="section-title" id="contact-title">找到我</h2>
     <div class="socials">
       <a class="social-btn" href="#">📮 邮箱</a>
@@ -245,6 +266,8 @@
       <a class="social-btn" href="https://space.bilibili.com/291978399" target="_blank" rel="noopener noreferrer">🎮 Bilibili</a>
     </div>
   </section>
+
+  </div>
 
   <footer>© 2025 星野 · Made with 💜</footer>
 

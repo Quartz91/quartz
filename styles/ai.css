@@ -1,135 +1,214 @@
 /* =========================================================
-   AI 对话入口：DeepSeek 官方跳转 + 问题复制助手
+   AI 对话：DeepSeek API 代理 + 每个 IP 的额度提示
    ========================================================= */
-.ai-card {
-  position: relative;
-  display: grid;
-  grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr);
-  gap: 24px;
+.ai-chat {
   overflow: hidden;
-  padding: 28px;
   border: 1px solid var(--glass-border);
   border-radius: var(--radius-md);
-  background: var(--card);
+  background: var(--panel);
+  box-shadow: 0 16px 38px var(--shadow);
   transition: background-color .35s ease, border-color .35s ease;
 }
 
-.ai-card::before {
-  content: "";
-  position: absolute;
-  top: -80px;
-  right: -50px;
-  width: 240px;
-  height: 240px;
+.ai-chat-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  padding: 13px 16px;
+  border-bottom: 1px solid var(--glass-border);
+  background: var(--panel-head);
+}
+
+.ai-identity {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.ai-orb {
+  flex: 0 0 auto;
+  width: 36px;
+  height: 36px;
   border-radius: 50%;
-  background: radial-gradient(circle, var(--pink-soft), transparent 68%);
-  pointer-events: none;
+  background: radial-gradient(circle at 30% 30%, #fff, var(--pink) 30%, var(--purple) 65%, var(--blue));
+  box-shadow: 0 0 22px var(--shadow-pink);
+  animation: float 4s ease-in-out infinite;
 }
 
-.ai-card > * {
-  position: relative;
-  z-index: 1;
+.ai-identity strong {
+  display: block;
+  color: var(--heading);
+  font-size: 14px;
+  line-height: 1.3;
 }
 
-.ai-intro {
+.ai-connection {
+  display: block;
+  margin-top: 2px;
+  color: var(--text-muted);
+  font-size: 11.5px;
+}
+
+.ai-connection::before {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: .8;
+  vertical-align: 1px;
+}
+
+.ai-connection.is-ready {
+  color: var(--blue);
+}
+
+.ai-connection.is-error {
+  color: var(--pink);
+}
+
+.ai-quota {
+  max-width: 100%;
+  padding: 5px 10px;
+  border: 1px solid var(--glass-border);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  line-height: 1.5;
+  text-align: right;
+}
+
+.ai-messages {
   display: flex;
   flex-direction: column;
+  gap: 14px;
+  height: clamp(280px, 46vh, 380px);
+  padding: 16px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-color: var(--scrollbar-thumb) transparent;
+}
+
+.ai-message {
+  display: flex;
+  flex-direction: column;
+  max-width: 100%;
+  animation: aiMessageIn .28s ease both;
+}
+
+.ai-message.is-user {
+  align-items: flex-end;
+}
+
+.ai-message.is-assistant,
+.ai-message.is-error {
   align-items: flex-start;
 }
 
-.ai-badge {
-  padding: 4px 11px;
-  border: 1px solid var(--glass-border);
-  border-radius: 999px;
-  background: var(--pink-soft);
-  color: var(--text-dim);
+.ai-message-role {
+  margin: 0 5px 4px;
+  color: var(--text-muted);
   font-family: var(--font-mono);
-  font-size: 10.5px;
-  letter-spacing: .08em;
+  font-size: 9.5px;
+  letter-spacing: .12em;
+  text-transform: uppercase;
 }
 
-.ai-intro h3 {
-  margin: 14px 0 9px;
-  color: var(--heading);
-  font-size: clamp(24px, 3.8vw, 30px);
-  font-weight: 800;
-  line-height: 1.3;
-  background: linear-gradient(90deg, var(--pink), var(--purple), var(--blue));
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-}
-
-.ai-intro p {
-  max-width: 42ch;
-  color: var(--text-dim);
+.ai-bubble {
+  max-width: min(86%, 680px);
+  padding: 10px 14px;
+  border: 1px solid var(--glass-border);
+  border-radius: 16px;
+  background: var(--card);
+  color: var(--text);
   font-size: 13.5px;
-  line-height: 1.8;
+  line-height: 1.75;
+  overflow-wrap: anywhere;
 }
 
-.ai-cta {
+.ai-message.is-user .ai-bubble {
+  border-color: var(--tag-border);
+  border-bottom-right-radius: 5px;
+  background: linear-gradient(135deg, var(--purple-soft), var(--pink-soft));
+  white-space: pre-wrap;
+}
+
+.ai-message.is-assistant .ai-bubble {
+  border-bottom-left-radius: 5px;
+  background: var(--glass);
+}
+
+.ai-message.is-error .ai-bubble {
+  border-color: var(--pink);
+  background: var(--pink-soft);
+}
+
+.ai-message.is-assistant .ai-bubble .markdown-body {
+  flex: none;
+  min-height: 0;
+  overflow: visible;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  font-size: inherit;
+  line-height: inherit;
+  white-space: normal;
+}
+
+.ai-typing {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
-  margin-top: 20px;
-  padding: 11px 20px;
-  border-radius: 999px;
-  background: linear-gradient(135deg, var(--pink), var(--purple));
-  color: #1a1033;
-  font-size: 13.5px;
-  font-weight: 800;
-  text-decoration: none;
-  box-shadow: 0 10px 28px var(--shadow-pink);
-  transition: transform .25s ease, box-shadow .25s ease, filter .25s ease;
+  gap: 4px;
+  min-height: 1.4em;
 }
 
-.ai-cta:hover {
-  transform: translateY(-2px);
-  filter: brightness(1.05);
-  box-shadow: 0 14px 34px var(--shadow-pink);
+.ai-typing i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--pink);
+  animation: aiDot 1.1s ease-in-out infinite;
 }
 
-.ai-cta:active {
-  transform: translateY(0) scale(.97);
+.ai-typing i:nth-child(2) {
+  animation-delay: .14s;
 }
 
-.ai-cta-arrow {
-  display: inline-block;
-  font-size: 1.05em;
-  line-height: 1;
-  transition: transform .25s ease;
+.ai-typing i:nth-child(3) {
+  animation-delay: .28s;
 }
 
-.ai-cta:hover .ai-cta-arrow {
-  transform: translate(2px, -2px);
+@keyframes aiMessageIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes aiDot {
+  0%, 80%, 100% { opacity: .35; transform: translateY(0); }
+  40% { opacity: 1; transform: translateY(-3px); }
 }
 
 .ai-composer {
   display: flex;
-  flex-direction: column;
-  padding: 16px;
-  border: 1px solid var(--glass-border);
-  border-radius: 16px;
-  background: var(--panel);
-  transition: background-color .35s ease, border-color .35s ease;
-}
-
-.ai-composer label {
-  margin-bottom: 9px;
-  color: var(--text);
-  font-size: 12.5px;
-  font-weight: 600;
-}
-
-.ai-composer label span {
-  margin-left: 5px;
-  color: var(--text-muted);
-  font-weight: 400;
+  align-items: flex-end;
+  gap: 10px;
+  padding: 14px 16px 10px;
+  border-top: 1px solid var(--glass-border);
 }
 
 .ai-composer textarea {
+  flex: 1;
   width: 100%;
-  min-height: 100px;
+  min-width: 0;
+  min-height: 48px;
+  max-height: 180px;
   padding: 11px 12px;
   border: 1px solid var(--glass-border);
   border-radius: 12px;
@@ -152,30 +231,71 @@
   box-shadow: 0 0 0 3px var(--purple-soft);
 }
 
-.ai-composer-foot {
-  display: flex;
+.ai-composer textarea:disabled {
+  cursor: not-allowed;
+  opacity: .65;
+}
+
+.ai-send {
+  display: inline-flex;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 8px 12px;
-  margin-top: 11px;
-}
-
-.ai-submit {
-  padding: 9px 15px;
+  justify-content: center;
+  flex: 0 0 auto;
+  gap: 6px;
+  height: 46px;
+  padding: 0 17px;
+  border: 0;
   border-radius: 999px;
-  background: var(--card);
-  font-size: 12.5px;
-  line-height: 1.2;
+  background: linear-gradient(135deg, var(--pink), var(--purple));
+  color: #1a1033;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 8px 22px var(--shadow-pink);
+  transition: transform .25s ease, box-shadow .25s ease, filter .25s ease, opacity .25s ease;
 }
 
-.ai-submit:hover {
-  border-color: var(--pink);
-  background: linear-gradient(135deg, var(--pink-soft), var(--purple-soft));
-  box-shadow: 0 6px 18px var(--shadow-pink);
+.ai-send svg {
+  width: 16px;
+  height: 16px;
+}
+
+.ai-send:hover:not(:disabled) {
+  filter: brightness(1.06);
+  box-shadow: 0 12px 28px var(--shadow-pink);
   transform: translateY(-2px);
 }
 
-.ai-note {
+.ai-send:active:not(:disabled) {
+  transform: translateY(0) scale(.97);
+}
+
+.ai-send:disabled {
+  cursor: wait;
+  opacity: .5;
+  box-shadow: none;
+}
+
+.ai-chat-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  padding: 0 16px 14px;
   color: var(--text-muted);
   font-size: 11.5px;
+  line-height: 1.6;
+}
+
+.ai-chat-foot a {
+  color: var(--link);
+  text-decoration: underline;
+  text-decoration-thickness: .08em;
+  text-underline-offset: .18em;
+  transition: color .2s ease;
+}
+
+.ai-chat-foot a:hover {
+  color: var(--purple);
 }
