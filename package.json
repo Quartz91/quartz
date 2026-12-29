@@ -1,15 +1,17 @@
 {
   "name": "quartz-homepage",
   "version": "1.0.0",
-  "private": true,
-  "type": "module",
-  "description": "Quartz 的个人主页：首页模块卡片、主题切换、Markdown 实验室、高亮代码编辑器与 DeepSeek API 对话。",
-  "engines": {
-    "node": ">=20"
-  },
   "scripts": {
     "dev": "node tools/dev-server.mjs",
     "start": "node tools/dev-server.mjs",
-    "test": "node --test"
+    "test": "node --test",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "devDependencies": {
+    "vite": "^8.4.6"
+  },
+  "dependencies": {
+    "animejs": "^5.1.0"
   }
 }
