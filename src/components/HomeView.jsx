@@ -2,6 +2,7 @@ import { forwardRef } from 'react';
 import { MODULES } from '../data/modules.js';
 import { RouteLink } from './RouteLink.jsx';
 import { TypingText } from './TypingText.jsx';
+import avatarUrl from '../../head.jpg';
 
 function ModuleCard({ module, onNavigate }) {
   const { card } = module;
@@ -34,7 +35,7 @@ function ModuleCard({ module, onNavigate }) {
 
       {card.visual === 'avatar' && (
         <div className="module-card-visual module-card-visual-avatar" aria-hidden="true">
-          <span>✦</span>
+          <img className="avatar-image" src={avatarUrl} alt="" />
         </div>
       )}
 
@@ -59,7 +60,9 @@ export const HomeView = forwardRef(function HomeView({ active, onNavigate }, ref
       <header className="hero">
         <div className="avatar-wrap">
           <div className="avatar-ring" aria-hidden="true" />
-          <div className="avatar">星</div>
+          <div className="avatar">
+            <img className="avatar-image" src={avatarUrl} alt="Quartz 的头像" />
+          </div>
         </div>
 
         <div className="hero-info">

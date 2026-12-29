@@ -411,6 +411,7 @@
 
 .module-card-visual-avatar {
   display: grid;
+  overflow: hidden;
   width: 104px;
   height: 104px;
   place-items: center;
