@@ -50,6 +50,11 @@ export function AiPanel({ active, onNavigate }) {
     text: '正在连接 API…'
   });
 
+  const [authState, setAuthState] = useState('checking');
+  const [authError, setAuthError] = useState('');
+  const [loginPassword, setLoginPassword] = useState('');
+  const [loginBusy, setLoginBusy] = useState(false);
+
   const nextIdRef = useRef(0);
   const historyRef = useRef([]);
   const busyRef = useRef(false);
@@ -59,6 +64,7 @@ export function AiPanel({ active, onNavigate }) {
   const didInitRef = useRef(false);
   const messagesRef = useRef(null);
   const inputRef = useRef(null);
+  const loginInputRef = useRef(null);
 
   const scrollToBottom = useCallback(() => {
     const container = messagesRef.current;
@@ -78,6 +84,11 @@ export function AiPanel({ active, onNavigate }) {
   useEffect(() => () => {
     window.clearTimeout(cooldownTimerRef.current);
   }, []);
+
+  useEffect(() => {
+    if (authState !== 'required' || !active) return;
+    window.requestAnimationFrame(() => loginInputRef.current?.focus());
+  }, [active, authState]);
 
   function createMessage(role, options = {}) {
     nextIdRef.current += 1;
@@ -116,14 +127,35 @@ export function AiPanel({ active, onNavigate }) {
     }, safeSeconds * 1000);
   }
 
+  function resetChat() {
+    historyRef.current = [];
+    setMessages([createWelcomeMessage()]);
+    setQuota(null);
+    setQuotaUnavailable(false);
+    setPrompt('');
+  }
+
   async function refreshUsage() {
     try {
       const response = await fetch(apiUrl('/api/usage'), {
-        headers: { Accept: 'application/json' }
+        headers: { Accept: 'application/json' },
+        credentials: 'same-origin'
       });
       const data = await response.json().catch(() => null);
 
+      if (response.status === 401) {
+        configuredRef.current = false;
+        setConfigured(false);
+        setAuthState('required');
+        setAuthError('访问会话已过期，请重新输入访问口令。');
+        return;
+      }
+
       if (!response.ok || !data?.ok) {
+        if (data?.error?.code === 'access_not_configured') {
+          setAuthState('unconfigured');
+          return;
+        }
         throw new Error(data?.error?.message || `HTTP ${response.status}`);
       }
 
@@ -164,11 +196,113 @@ export function AiPanel({ active, onNavigate }) {
     }
   }
 
+  async function checkAuth() {
+    setAuthState('checking');
+    setAuthError('');
+
+    try {
+      const response = await fetch(apiUrl('/api/auth'), {
+        headers: { Accept: 'application/json' },
+        credentials: 'same-origin'
+      });
+      const data = await response.json().catch(() => null);
+
+      if (!response.ok || !data?.ok) {
+        throw new Error(data?.error?.message || `HTTP ${response.status}`);
+      }
+
+      if (!data.authConfigured) {
+        setAuthState('unconfigured');
+        return;
+      }
+
+      if (!data.authenticated) {
+        setAuthState('required');
+        return;
+      }
+
+      setAuthState('authenticated');
+      await refreshUsage();
+    } catch (error) {
+      setAuthState('error');
+      setAuthError(error.message || '无法检查访问权限');
+    }
+  }
+
   useEffect(() => {
     if (didInitRef.current) return;
     didInitRef.current = true;
-    void refreshUsage();
+    void checkAuth();
   }, []);
+
+  async function handleLogin(event) {
+    event.preventDefault();
+    if (loginBusy) return;
+
+    const password = loginPassword;
+    if (!password) {
+      setAuthError('请输入访问口令');
+      return;
+    }
+
+    setLoginBusy(true);
+    setAuthError('');
+
+    try {
+      const response = await fetch(apiUrl('/api/login'), {
+        method: 'POST',
+        headers: {
+          Accept: 'application/json',
+          'Content-Type': 'application/json'
+        },
+        credentials: 'same-origin',
+        body: JSON.stringify({ password })
+      });
+      const data = await response.json().catch(() => null);
+
+      if (!response.ok || !data?.ok) {
+        if (data?.error?.code === 'access_not_configured') {
+          setAuthState('unconfigured');
+          return;
+        }
+        throw new Error(data?.error?.message || `解锁失败（HTTP ${response.status}）`);
+      }
+
+      setLoginPassword('');
+      setAuthState('authenticated');
+      await refreshUsage();
+      window.requestAnimationFrame(() => inputRef.current?.focus());
+    } catch (error) {
+      setAuthError(error.message || '访问口令错误');
+    } finally {
+      setLoginBusy(false);
+    }
+  }
+
+  async function handleLogout() {
+    if (busyRef.current) return;
+
+    try {
+      await fetch(apiUrl('/api/logout'), {
+        method: 'POST',
+        headers: { Accept: 'application/json' },
+        credentials: 'same-origin'
+      });
+    } catch (error) {
+      /* 即使请求失败，也先锁定当前界面。 */
+    }
+
+    configuredRef.current = false;
+    setConfigured(false);
+    setConnection({
+      tone: 'idle',
+      text: '正在连接 API…'
+    });
+    setLoginPassword('');
+    setAuthError('');
+    resetChat();
+    setAuthState('required');
+  }
 
   async function sendMessage() {
     const text = prompt.trim();
@@ -199,9 +333,23 @@ export function AiPanel({ active, onNavigate }) {
           Accept: 'application/json',
           'Content-Type': 'application/json'
         },
+        credentials: 'same-origin',
         body: JSON.stringify({ messages: requestMessages })
       });
       const data = await response.json().catch(() => null);
+
+      if (response.status === 401) {
+        replaceMessage(loadingMessage.id, {
+          loading: false,
+          error: true,
+          text: '访问会话已过期，请重新解锁 AI 功能。'
+        });
+        configuredRef.current = false;
+        setConfigured(false);
+        setAuthState('required');
+        setAuthError('访问会话已过期，请重新输入访问口令。');
+        return;
+      }
 
       if (data?.quota) {
         setQuota(data.quota);
@@ -259,18 +407,14 @@ export function AiPanel({ active, onNavigate }) {
   function handlePromptKeyDown(event) {
     if (event.key !== 'Enter' || event.shiftKey || event.isComposing) return;
     event.preventDefault();
-    if (!busy && configured && cooldownRef.current <= Date.now()) {
+    if (!busyRef.current && configured && cooldownRef.current <= Date.now()) {
       void sendMessage();
     }
   }
 
   function handleClear() {
     if (busyRef.current) return;
-    historyRef.current = [];
-    setMessages([createMessage('assistant', {
-      text: WELCOME_TEXT,
-      markdown: true
-    })]);
+    resetChat();
     window.requestAnimationFrame(() => inputRef.current?.focus());
   }
 
@@ -303,100 +447,160 @@ export function AiPanel({ active, onNavigate }) {
             通过本站服务端调用 DeepSeek API。API Key 只保存在服务端环境变量中，不会发到浏览器；每个 IP 都受分钟、每日请求数与每日 token 额度限制。
           </p>
         </div>
-        <div className="section-actions">
-          <button className="mini-btn" id="aiClear" type="button" onClick={handleClear} disabled={busy}>
-            清空对话
-          </button>
-        </div>
+        {authState === 'authenticated' && (
+          <div className="section-actions">
+            <button className="mini-btn" id="aiClear" type="button" onClick={handleClear} disabled={busy}>
+              清空对话
+            </button>
+            <button className="mini-btn" id="aiLogout" type="button" onClick={() => void handleLogout()} disabled={busy}>
+              锁定 AI
+            </button>
+          </div>
+        )}
       </div>
 
-      <div className="ai-chat" id="aiChat">
-        <div className="ai-chat-head">
-          <div className="ai-identity">
-            <span className="ai-orb" aria-hidden="true" />
-            <div>
-              <strong>DeepSeek</strong>
-              <span
-                className={[
-                  'ai-connection',
-                  connection.tone === 'ready' ? 'is-ready' : '',
-                  connection.tone === 'error' ? 'is-error' : ''
-                ].filter(Boolean).join(' ')}
-                id="aiConnection"
-              >
-                {connection.text}
-              </span>
-            </div>
-          </div>
-          <span className="ai-quota" id="aiQuota" title={quotaTitle}>{quotaLabel}</span>
-        </div>
-
-        <div
-          className="ai-messages"
-          id="aiMessages"
-          role="log"
-          aria-live="polite"
-          aria-relevant="additions text"
-          ref={messagesRef}
-        >
-          {messages.map((message) => (
-            <div
-              className={[
-                'ai-message',
-                `is-${message.role}`,
-                message.error ? 'is-error' : '',
-                message.loading ? 'is-loading' : ''
-              ].filter(Boolean).join(' ')}
-              key={message.id}
-            >
-              <span className="ai-message-role">
-                {message.role === 'user' ? '你' : (message.error ? '提示' : 'DeepSeek')}
-              </span>
-              <div className="ai-bubble">
-                {message.loading ? (
-                  <span className="ai-typing" role="status" aria-label="DeepSeek 正在思考">
-                    <i /><i /><i />
-                  </span>
-                ) : message.markdown ? (
-                  <div
-                    className="markdown-body"
-                    onClick={(event) => handleInternalLinkClick(event, onNavigate)}
-                    dangerouslySetInnerHTML={{ __html: renderMarkdown(message.text) }}
-                  />
-                ) : (
-                  message.text
-                )}
+      {authState === 'authenticated' ? (
+        <div className="ai-chat" id="aiChat">
+          <div className="ai-chat-head">
+            <div className="ai-identity">
+              <span className="ai-orb" aria-hidden="true" />
+              <div>
+                <strong>DeepSeek</strong>
+                <span
+                  className={[
+                    'ai-connection',
+                    connection.tone === 'ready' ? 'is-ready' : '',
+                    connection.tone === 'error' ? 'is-error' : ''
+                  ].filter(Boolean).join(' ')}
+                  id="aiConnection"
+                >
+                  {connection.text}
+                </span>
               </div>
             </div>
-          ))}
-        </div>
+            <span className="ai-quota" id="aiQuota" title={quotaTitle}>{quotaLabel}</span>
+          </div>
 
-        <form className="ai-composer" id="aiForm" aria-label="DeepSeek 对话" onSubmit={handleSubmit}>
-          <label className="sr-only" htmlFor="aiPrompt">输入你的问题</label>
-          <textarea
-            id="aiPrompt"
-            rows="2"
-            maxLength="4000"
-            placeholder="问问 DeepSeek…"
-            aria-describedby="aiHint"
-            value={prompt}
-            onChange={(event) => setPrompt(event.target.value)}
-            onKeyDown={handlePromptKeyDown}
-            ref={inputRef}
-          />
-          <button className="ai-send" id="aiSend" type="submit" disabled={sendDisabled}>
-            <span>{busy ? '思考中…' : '发送'}</span>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M5 12h14M13 6l6 6-6 6" />
-            </svg>
-          </button>
-        </form>
+          <div
+            className="ai-messages"
+            id="aiMessages"
+            role="log"
+            aria-live="polite"
+            aria-relevant="additions text"
+            ref={messagesRef}
+          >
+            {messages.map((message) => (
+              <div
+                className={[
+                  'ai-message',
+                  `is-${message.role}`,
+                  message.error ? 'is-error' : '',
+                  message.loading ? 'is-loading' : ''
+                ].filter(Boolean).join(' ')}
+                key={message.id}
+              >
+                <span className="ai-message-role">
+                  {message.role === 'user' ? '你' : (message.error ? '提示' : 'DeepSeek')}
+                </span>
+                <div className="ai-bubble">
+                  {message.loading ? (
+                    <span className="ai-typing" role="status" aria-label="DeepSeek 正在思考">
+                      <i /><i /><i />
+                    </span>
+                  ) : message.markdown ? (
+                    <div
+                      className="markdown-body"
+                      onClick={(event) => handleInternalLinkClick(event, onNavigate)}
+                      dangerouslySetInnerHTML={{ __html: renderMarkdown(message.text) }}
+                    />
+                  ) : (
+                    message.text
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
 
-        <div className="ai-chat-foot">
-          <span id="aiHint">Enter 发送 · Shift+Enter 换行 · AI 生成内容可能有误</span>
-          <a href="https://www.deepseek.com/" target="_blank" rel="noopener noreferrer">DeepSeek 官网 ↗</a>
+          <form className="ai-composer" id="aiForm" aria-label="DeepSeek 对话" onSubmit={handleSubmit}>
+            <label className="sr-only" htmlFor="aiPrompt">输入你的问题</label>
+            <textarea
+              id="aiPrompt"
+              rows="2"
+              maxLength="4000"
+              placeholder="问问 DeepSeek…"
+              aria-describedby="aiHint"
+              value={prompt}
+              onChange={(event) => setPrompt(event.target.value)}
+              onKeyDown={handlePromptKeyDown}
+              ref={inputRef}
+            />
+            <button className="ai-send" id="aiSend" type="submit" disabled={sendDisabled}>
+              <span>{busy ? '思考中…' : '发送'}</span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M5 12h14M13 6l6 6-6 6" />
+              </svg>
+            </button>
+          </form>
+
+          <div className="ai-chat-foot">
+            <span id="aiHint">Enter 发送 · Shift+Enter 换行 · AI 生成内容可能有误</span>
+            <a href="https://www.deepseek.com/" target="_blank" rel="noopener noreferrer">DeepSeek 官网 ↗</a>
+          </div>
         </div>
-      </div>
+      ) : (
+        <div className="ai-gate" id="aiChat">
+          <span className="ai-orb" aria-hidden="true" />
+
+          {authState === 'checking' && (
+            <>
+              <h3>正在检查访问权限…</h3>
+              <p>请稍候。</p>
+            </>
+          )}
+
+          {authState === 'required' && (
+            <>
+              <h3>AI 对话已锁定</h3>
+              <p>输入访问口令后才能调用 DeepSeek。解锁状态保存在 HttpOnly Cookie 中，页面脚本无法读取。</p>
+              <form className="ai-gate-form" onSubmit={handleLogin}>
+                <label className="sr-only" htmlFor="aiAccessPassword">AI 访问口令</label>
+                <input
+                  id="aiAccessPassword"
+                  type="password"
+                  autoComplete="current-password"
+                  placeholder="输入访问口令"
+                  maxLength="200"
+                  value={loginPassword}
+                  onChange={(event) => setLoginPassword(event.target.value)}
+                  disabled={loginBusy}
+                  ref={loginInputRef}
+                />
+                <button className="ai-send" type="submit" disabled={loginBusy || !loginPassword}>
+                  {loginBusy ? '验证中…' : '解锁'}
+                </button>
+              </form>
+              {authError && <p className="ai-gate-error" role="alert">{authError}</p>}
+            </>
+          )}
+
+          {authState === 'unconfigured' && (
+            <>
+              <h3>AI 访问口令未配置</h3>
+              <p>请在服务端 <code>.env</code> 中设置 <code>ACCESS_PASSWORD</code>，然后重启 Node 服务。</p>
+            </>
+          )}
+
+          {authState === 'error' && (
+            <>
+              <h3>无法检查访问权限</h3>
+              <p>{authError || '请确认 Node 服务正在运行，或检查 Nginx 的 /api/ 代理。'}</p>
+              <button className="mini-btn" type="button" onClick={() => void checkAuth()}>
+                重新检查
+              </button>
+            </>
+          )}
+        </div>
+      )}
     </section>
   );
 }

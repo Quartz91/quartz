@@ -299,3 +299,115 @@
 .ai-chat-foot a:hover {
   color: var(--purple);
 }
+
+/* ===== AI 访问口令 ===== */
+.ai-gate {
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  justify-content: center;
+  gap: 12px;
+  min-height: 360px;
+  padding: 32px 24px;
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-md);
+  background: var(--panel);
+  box-shadow: 0 16px 38px var(--shadow);
+  text-align: center;
+  transition: background-color .35s ease, border-color .35s ease;
+}
+
+.ai-gate .ai-orb {
+  width: 58px;
+  height: 58px;
+}
+
+.ai-gate h3 {
+  color: var(--heading);
+  font-size: 20px;
+  line-height: 1.35;
+}
+
+.ai-gate p {
+  max-width: 520px;
+  color: var(--text-dim);
+  font-size: 13px;
+  line-height: 1.75;
+}
+
+.ai-gate code {
+  padding: 2px 6px;
+  border: 1px solid var(--glass-border);
+  border-radius: 6px;
+  background: var(--card);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+}
+
+.ai-gate-form {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  width: min(100%, 460px);
+  margin-top: 4px;
+}
+
+.ai-gate-form input {
+  flex: 1 1 220px;
+  min-width: 0;
+  height: 46px;
+  padding: 0 14px;
+  border: 1px solid var(--glass-border);
+  border-radius: 999px;
+  outline: none;
+  background: var(--card);
+  color: var(--text);
+  caret-color: var(--pink);
+  font-size: 13px;
+  transition: border-color .25s ease, box-shadow .25s ease, background-color .25s ease;
+}
+
+.ai-gate-form input::placeholder {
+  color: var(--text-muted);
+}
+
+.ai-gate-form input:focus {
+  border-color: var(--purple);
+  box-shadow: 0 0 0 3px var(--purple-soft);
+}
+
+.ai-gate-form input:disabled {
+  opacity: .65;
+  cursor: wait;
+}
+
+.ai-gate-error {
+  margin: 0;
+  color: var(--pink);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+@media (max-width: 480px) {
+  .ai-gate {
+    min-height: 320px;
+    padding: 26px 18px;
+  }
+
+  .ai-gate-form {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .ai-gate-form input {
+    flex: 0 0 auto;
+    width: 100%;
+  }
+
+  .ai-gate-form .ai-send {
+    width: 100%;
+  }
+}

@@ -9,6 +9,15 @@ import { readFile, stat } from 'node:fs/promises';
 import { extname, resolve, sep } from 'node:path';
 import { createChatCompletion, DeepSeekError } from './deepseek.mjs';
 import { createQuotaStore } from './quota.mjs';
+import {
+  SESSION_COOKIE_NAME,
+  clearSessionCookie,
+  createLoginLimiter,
+  createSessionCookie,
+  createSessionStore,
+  parseCookies,
+  verifySecret
+} from './auth.mjs';
 
 const MIME_TYPES = {
   '.css': 'text/css; charset=utf-8',
@@ -56,6 +65,24 @@ function getClientIp(request, trustProxy) {
   }
 
   return normalizeIp(request.socket.remoteAddress);
+}
+
+function isSecureRequest(request, config) {
+  if (config.auth.cookieSecure) return true;
+
+  if (config.trustProxy) {
+    const forwardedProto = String(request.headers['x-forwarded-proto'] ?? '')
+      .split(',')[0]
+      .trim()
+      .toLowerCase();
+    if (forwardedProto === 'https') return true;
+  }
+
+  return Boolean(request.socket.encrypted);
+}
+
+function getSessionToken(request) {
+  return parseCookies(request.headers.cookie)[SESSION_COOKIE_NAME] ?? '';
 }
 
 function corsHeaders(request, config) {
@@ -224,9 +251,19 @@ export function createQuartzServer({
     dailyTokens: config.limits.dailyTokenLimit,
     timezoneOffsetMinutes: config.quotaTimezoneOffsetMinutes
   }),
-  fetchImpl = fetch
+  fetchImpl = fetch,
+  sessionStore,
+  loginLimiter
 }) {
   const root = resolve(config.root);
+  const sessions = sessionStore ?? createSessionStore({
+    ttlMs: config.auth.sessionTtlHours * 60 * 60 * 1000
+  });
+  const logins = loginLimiter ?? createLoginLimiter({
+    maxAttempts: config.auth.loginMaxAttempts,
+    windowMs: config.auth.loginWindowMinutes * 60 * 1000
+  });
+  const sessionTtlSeconds = config.auth.sessionTtlHours * 60 * 60;
 
   const server = createServer(async (request, response) => {
     let cors = {};
@@ -247,6 +284,114 @@ export function createQuartzServer({
 
           response.writeHead(204, { ...SECURITY_HEADERS, ...cors });
           response.end();
+          return;
+        }
+
+        if (apiPath === '/api/auth') {
+          if (request.method !== 'GET') {
+            errorResponse(response, 405, 'method_not_allowed', '只支持 GET', { headers: cors });
+            return;
+          }
+
+          const token = getSessionToken(request);
+          const authConfigured = Boolean(config.auth.password);
+          jsonResponse(response, 200, {
+            ok: true,
+            authConfigured,
+            authenticated: authConfigured && Boolean(sessions.get(token))
+          }, cors);
+          return;
+        }
+
+        if (apiPath === '/api/login') {
+          if (request.method !== 'POST') {
+            errorResponse(response, 405, 'method_not_allowed', '只支持 POST', { headers: cors });
+            return;
+          }
+
+          if (!config.auth.password) {
+            errorResponse(
+              response,
+              503,
+              'access_not_configured',
+              '服务端尚未配置 ACCESS_PASSWORD',
+              { headers: cors }
+            );
+            return;
+          }
+
+          const ip = getClientIp(request, config.trustProxy);
+          const allowance = logins.check(ip);
+          if (!allowance.allowed) {
+            errorResponse(
+              response,
+              429,
+              'login_rate_limited',
+              '访问口令尝试次数过多，请稍后再试',
+              { retryAfter: allowance.retryAfterSeconds, headers: cors }
+            );
+            return;
+          }
+
+          const body = await readJsonBody(request, config.limits.maxRequestBytes);
+          const password = typeof body?.password === 'string' ? body.password : '';
+
+          if (!verifySecret(password, config.auth.password)) {
+            logins.fail(ip);
+            errorResponse(response, 401, 'invalid_password', '访问口令错误', { headers: cors });
+            return;
+          }
+
+          logins.succeed(ip);
+          const token = sessions.create();
+          const setCookie = createSessionCookie({
+            token,
+            maxAgeSeconds: sessionTtlSeconds,
+            secure: isSecureRequest(request, config)
+          });
+
+          jsonResponse(response, 200, { ok: true, authenticated: true }, {
+            ...cors,
+            'Set-Cookie': setCookie
+          });
+          return;
+        }
+
+        if (apiPath === '/api/logout') {
+          if (request.method !== 'POST') {
+            errorResponse(response, 405, 'method_not_allowed', '只支持 POST', { headers: cors });
+            return;
+          }
+
+          const token = getSessionToken(request);
+          if (token) sessions.revoke(token);
+
+          jsonResponse(response, 200, { ok: true, authenticated: false }, {
+            ...cors,
+            'Set-Cookie': clearSessionCookie({ secure: isSecureRequest(request, config) })
+          });
+          return;
+        }
+
+        if (!config.auth.password) {
+          errorResponse(
+            response,
+            503,
+            'access_not_configured',
+            '服务端尚未配置 ACCESS_PASSWORD',
+            { headers: cors }
+          );
+          return;
+        }
+
+        if (!sessions.get(getSessionToken(request))) {
+          errorResponse(
+            response,
+            401,
+            'auth_required',
+            'AI 功能已锁定，请先输入访问口令',
+            { headers: cors }
+          );
           return;
         }
 
@@ -398,7 +543,15 @@ export function createQuartzServer({
 
   const cleanupTimer = setInterval(() => quotaStore.prune(), 10 * 60_000);
   cleanupTimer.unref?.();
-  server.on('close', () => clearInterval(cleanupTimer));
+  const authCleanupTimer = setInterval(() => {
+    sessions.prune();
+    logins.prune();
+  }, 10 * 60_000);
+  authCleanupTimer.unref?.();
+  server.on('close', () => {
+    clearInterval(cleanupTimer);
+    clearInterval(authCleanupTimer);
+  });
 
   return server;
 }

@@ -13,6 +13,11 @@ test('默认配置覆盖额度、模型与代理设置', () => {
   assert.equal(config.deepseek.model, 'deepseek-flash');
   assert.equal(config.deepseek.thinking, 'disabled');
   assert.equal(config.deepseek.maxTokens, 800);
+  assert.equal(config.auth.password, '');
+  assert.equal(config.auth.sessionTtlHours, 168);
+  assert.equal(config.auth.cookieSecure, false);
+  assert.equal(config.auth.loginMaxAttempts, 5);
+  assert.equal(config.auth.loginWindowMinutes, 15);
   assert.equal(config.limits.rateLimitPerMinute, 10);
   assert.equal(config.limits.rateLimitPerDay, 50);
   assert.equal(config.limits.dailyTokenLimit, 50000);
@@ -26,6 +31,11 @@ test('环境变量可覆盖额度、布尔值和来源列表', () => {
     DEEPSEEK_API_KEY: 'sk-test',
     DEEPSEEK_MODEL: 'deepseek-v4-pro',
     DEEPSEEK_THINKING: 'enabled',
+    ACCESS_PASSWORD: 'test-access-password',
+    ACCESS_SESSION_TTL_HOURS: '24',
+    SESSION_COOKIE_SECURE: 'true',
+    LOGIN_MAX_ATTEMPTS: '3',
+    LOGIN_WINDOW_MINUTES: '5',
     RATE_LIMIT_PER_MINUTE: '3',
     RATE_LIMIT_PER_DAY: '20',
     DAILY_TOKEN_LIMIT: '4000',
@@ -37,6 +47,11 @@ test('环境变量可覆盖额度、布尔值和来源列表', () => {
   assert.equal(config.deepseek.apiKey, 'sk-test');
   assert.equal(config.deepseek.model, 'deepseek-v4-pro');
   assert.equal(config.deepseek.thinking, 'enabled');
+  assert.equal(config.auth.password, 'test-access-password');
+  assert.equal(config.auth.sessionTtlHours, 24);
+  assert.equal(config.auth.cookieSecure, true);
+  assert.equal(config.auth.loginMaxAttempts, 3);
+  assert.equal(config.auth.loginWindowMinutes, 5);
   assert.equal(config.limits.rateLimitPerMinute, 3);
   assert.equal(config.limits.rateLimitPerDay, 20);
   assert.equal(config.limits.dailyTokenLimit, 4000);

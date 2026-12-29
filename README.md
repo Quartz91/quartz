@@ -10,7 +10,7 @@
 - **主题切换**：深色星夜 + 浅色晨光，使用 `localStorage` 持久化，并支持多标签页同步。
 - **Markdown 实验室**：左侧编辑、右侧实时预览，支持标题、强调、删除线、链接、图片、引用、表格、嵌套列表、任务清单与代码块高亮。原始 HTML 会转义，链接协议会过滤 `javascript:` 等危险地址。
 - **代码编辑器**：原生高亮覆盖层，支持 HTML / CSS / JavaScript / JSON；有行号、Tab / Shift+Tab 缩进、Enter 自动缩进、复制、下载和按语言自动保存。
-- **DeepSeek API 对话**：浏览器只请求本站 `/api/`，服务端使用你的 `DEEPSEEK_API_KEY` 调用 DeepSeek，并按 IP 限制每分钟请求数、每日请求数和每日 token 数。
+- **DeepSeek API 对话**：浏览器只请求本站 `/api/`，服务端使用你的 `DEEPSEEK_API_KEY` 调用 DeepSeek，并按 IP 限制每分钟请求数、每日请求数和每日 token 数。AI 功能需要先输入访问口令，未解锁时不会调用 DeepSeek。
 - **原有功能保留**：打字机、技能条动画、樱花飘落和“下载本页 HTML”静态快照。
 
 ## 技术栈
@@ -28,7 +28,7 @@
 ```powershell
 npm install
 Copy-Item .env.example .env
-# 编辑 .env，填入 DEEPSEEK_API_KEY
+# 编辑 .env，填入 DEEPSEEK_API_KEY 和 ACCESS_PASSWORD
 ```
 
 开发时要同时启动 Node API 和 Vite：
@@ -43,7 +43,8 @@ npm run dev
 
 打开 <http://127.0.0.1:5174>。Vite 会把 `/api/` 代理到 Node 的 5173 端口。
 
-如果暂时不填 API Key，AI 模块会显示“服务端未配置 DEEPSEEK_API_KEY”，发送按钮不可用。
+如果暂时不填 API Key，登录后 AI 模块会显示“服务端未配置 DEEPSEEK_API_KEY”，发送按钮不可用。
+如果没填 `ACCESS_PASSWORD`，AI 模块会显示“AI 访问口令未配置”，并且服务端会关闭 AI 接口。
 
 ## 构建与生产运行
 
@@ -127,6 +128,7 @@ location / {
 HOST=127.0.0.1
 PORT=5173
 TRUST_PROXY=true
+ACCESS_PASSWORD=一个足够长的随机口令
 ```
 
 并确保 Node 以 systemd 等方式常驻运行。
@@ -156,8 +158,24 @@ DEEPSEEK_API_KEY=sk-your-key
 | `QUOTA_TIMEZONE_OFFSET_MINUTES` | `480` | 每日额度按 UTC+8 切分 |
 | `TRUST_PROXY` | `false` | 位于可信反向代理后面时改为 `true` |
 | `ALLOWED_ORIGINS` | 空 | 跨域前端来源列表，逗号分隔 |
+| `ACCESS_PASSWORD` | 空 | AI 功能的访问口令；留空会关闭 AI 接口 |
+| `ACCESS_SESSION_TTL_HOURS` | `168` | 登录会话有效期，默认 7 天 |
+| `SESSION_COOKIE_SECURE` | `false` | 强制会话 Cookie 使用 Secure；HTTPS 下建议开启 |
+| `LOGIN_MAX_ATTEMPTS` | `5` | 同一 IP 在窗口期内允许输错的次数 |
+| `LOGIN_WINDOW_MINUTES` | `15` | 登录失败次数窗口 |
 
 完整变量和注释见 [.env.example](./.env.example)。
+
+### AI 访问保护
+
+- `/api/chat` 和 `/api/usage` 默认需要登录，登录接口为 `POST /api/login`。
+- 登录成功后，服务端签发随机的 **HttpOnly Cookie**，页面 JavaScript 不能读取。
+- 登录状态只保存在 Node 进程内存中，重启 Node 后所有人需要重新输入口令；多实例部署需要把会话存储换成 Redis 等共享存储。
+- 未配置 `ACCESS_PASSWORD` 时，AI 接口返回 `503 access_not_configured`，不会向后端发起 DeepSeek 请求。
+- 同一 IP 连续输错达到 `LOGIN_MAX_ATTEMPTS` 后，会暂时返回 `429 login_rate_limited`。
+- HTTPS 部署时，如果 Nginx 设置了 `X-Forwarded-Proto $scheme`，会话 Cookie 会自动加 `Secure`；也可以直接设置 `SESSION_COOKIE_SECURE=true`。
+- 当前使用同源 Cookie 鉴权，推荐让前端和 API 通过同一个 Nginx 域名/端口提供。如果前端和 API 分属不同域名，Cookie 鉴权不适用，需要改用其他登录方案。
+- 不要把 `ACCESS_PASSWORD` 写进 React 源码、`index.html` 或任何 `VITE_` 变量；这些内容都会进入浏览器。
 
 ### 前端和 API 分属不同域名
 
@@ -172,6 +190,8 @@ DEEPSEEK_API_KEY=sk-your-key
 ```dotenv
 ALLOWED_ORIGINS=https://你的前端域名
 ```
+
+注意：当前 AI 登录使用同源会话 Cookie。上面的跨域 API 方式与口令登录不兼容；如果必须分域，需要另外改造为跨域会话/Bearer Token 方案。
 
 ### 关于 IP 限流
 
@@ -214,10 +234,11 @@ ALLOWED_ORIGINS=https://你的前端域名
 ├─ styles/                    主题、组件、模块与响应式样式
 ├─ server/
 │  ├─ app.mjs                 静态服务 + API 路由
+│  ├─ auth.mjs                访问口令、会话 Cookie 和登录限制
 │  ├─ config.mjs              .env 解析与配置
 │  ├─ deepseek.mjs            DeepSeek 请求封装
 │  └─ quota.mjs               按 IP 的分钟 / 天 / token 额度
-├─ tests/                     Node 测试
+├─ tests/                     Node 测试（含鉴权测试）
 ├─ tools/dev-server.mjs       Node 服务入口
 └─ vendor/LICENSE-animejs.md  anime.js MIT 许可证
 ```
@@ -240,7 +261,7 @@ ALLOWED_ORIGINS=https://你的前端域名
 npm test
 ```
 
-当前共 24 项测试，覆盖 Markdown 安全渲染、高亮器、环境变量加载、按 IP 额度窗口、DeepSeek 错误映射、API 代理与 CORS。前端交互还需要浏览器测试。
+当前共 31 项测试，覆盖 Markdown 安全渲染、高亮器、环境变量加载、按 IP 额度窗口、DeepSeek 错误映射、API 代理、CORS 与 AI 访问口令会话。前端交互还需要浏览器测试。
 
 ## 说明
 
@@ -250,3 +271,4 @@ npm test
 - DeepSeek API 调用可能产生费用；按 IP 的请求与 token 额度用于控制用量。
 - AI 回复由 DeepSeek 生成，可能有误；对话只保存在当前页面的内存中，刷新即清空。
 - 当前的 IP 额度存储在 Node 进程内存中。单进程、单实例可用；如果要水平扩容或跨重启保留额度，请接入 Redis。
+- AI 登录会话也存储在 Node 进程内存中；重启进程或部署多个实例时会要求重新登录，多实例需要共享会话存储。

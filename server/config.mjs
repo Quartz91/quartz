@@ -82,6 +82,13 @@ export function loadConfig(env = process.env) {
       maxTokens: integerEnv(env, 'MAX_TOKENS', 800),
       timeoutMs: integerEnv(env, 'DEEPSEEK_TIMEOUT_MS', 30000)
     },
+    auth: {
+      password: String(env.ACCESS_PASSWORD ?? '').trim(),
+      sessionTtlHours: integerEnv(env, 'ACCESS_SESSION_TTL_HOURS', 168),
+      cookieSecure: booleanEnv(env, 'SESSION_COOKIE_SECURE', false),
+      loginMaxAttempts: integerEnv(env, 'LOGIN_MAX_ATTEMPTS', 5),
+      loginWindowMinutes: integerEnv(env, 'LOGIN_WINDOW_MINUTES', 15)
+    },
     limits: {
       rateLimitPerMinute: integerEnv(env, 'RATE_LIMIT_PER_MINUTE', 10),
       rateLimitPerDay: integerEnv(env, 'RATE_LIMIT_PER_DAY', 50),
