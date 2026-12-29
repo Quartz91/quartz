@@ -1,6 +1,6 @@
 # Quartz · 个人主页
 
-在原来的星夜 / 樱花玻璃拟态风格上，用**原生 ES Module**重新整理的个人主页。
+在原来的星夜 / 樱花玻璃拟态风格上，用 **React 19 + Vite 8** 重写的前端，加上原来的 Node.js API 服务。
 
 页面采用「首页卡片 + 模块视图」结构：首页由吸顶导航、Hero 和 7 张模块卡片组成；点击卡片或顶部导航后，模块卡片使用 anime.js 飞出/飞入，顶部吸顶导航可随时返回首页。
 
@@ -11,30 +11,125 @@
 - **Markdown 实验室**：左侧编辑、右侧实时预览，支持标题、强调、删除线、链接、图片、引用、表格、嵌套列表、任务清单与代码块高亮。原始 HTML 会转义，链接协议会过滤 `javascript:` 等危险地址。
 - **代码编辑器**：原生高亮覆盖层，支持 HTML / CSS / JavaScript / JSON；有行号、Tab / Shift+Tab 缩进、Enter 自动缩进、复制、下载和按语言自动保存。
 - **DeepSeek API 对话**：浏览器只请求本站 `/api/`，服务端使用你的 `DEEPSEEK_API_KEY` 调用 DeepSeek，并按 IP 限制每分钟请求数、每日请求数和每日 token 数。
-- **原有功能保留**：打字机、技能条动画、樱花飘落和“下载本页 HTML”。
+- **原有功能保留**：打字机、技能条动画、樱花飘落和“下载本页 HTML”静态快照。
 
-## 启动
+## 技术栈
+
+- 前端：React 19、Vite 8、原生 CSS、anime.js
+- 后端：Node.js 内置 HTTP 模块，不使用 Express
+- 测试：Node 内置 `node:test`
 
 需要 Node.js 20+。
 
-```powershell
-# 1. 安装依赖？本项目不需要 npm install
+## 开发
 
-# 2. 配置 API Key
+先安装依赖并配置 API Key：
+
+```powershell
+npm install
 Copy-Item .env.example .env
 # 编辑 .env，填入 DEEPSEEK_API_KEY
+```
 
-# 3. 启动（静态站点 + API 一起运行）
+开发时要同时启动 Node API 和 Vite：
+
+```powershell
+# 终端 1：启动 Node API，默认 127.0.0.1:5173
+npm run dev:api
+
+# 终端 2：启动 Vite，默认 127.0.0.1:5174
+npm run dev
+```
+
+打开 <http://127.0.0.1:5174>。Vite 会把 `/api/` 代理到 Node 的 5173 端口。
+
+如果暂时不填 API Key，AI 模块会显示“服务端未配置 DEEPSEEK_API_KEY”，发送按钮不可用。
+
+## 构建与生产运行
+
+先构建前端：
+
+```powershell
+npm run build
+```
+
+产物在 `dist/`。然后启动 Node：
+
+```powershell
 node tools/dev-server.mjs
 # 或
 npm start
 ```
 
-打开 <http://127.0.0.1:5173>。
+Node 会自动发现并托管 `dist/`，同时提供 `/api/`。打开 <http://127.0.0.1:5173>。
 
-如果暂时不填 API Key，页面仍可打开，但 AI 模块会显示“服务端未配置 DEEPSEEK_API_KEY”，发送按钮不可用。
+如果 `dist/` 不存在，Node 会回退到项目根目录；这种方式只适合调试，生产环境请先运行 `npm run build`。
 
-> 站点使用原生 ES Module，不能直接双击 `index.html`。直接打开时页面会显示提示条。
+> 站点使用 Vite 构建和原生 ES Module，不能直接双击根目录的 `index.html`。
+
+## 生产部署（Nginx）
+
+前端构建产物是 `dist/`，**不要把 Nginx 的 `root` 指向项目根目录**，因为根目录里包含源码和 `.env`。例如：
+
+```nginx
+server {
+    listen 80;
+    server_name _;
+
+    root /home/admin/quartz/dist;
+    index index.html;
+
+    location ^~ /api/ {
+        proxy_pass http://127.0.0.1:5173;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_read_timeout 60s;
+    }
+
+    location / {
+        try_files $uri $uri/ =404;
+    }
+
+    location ~ /\.(?!well-known) {
+        deny all;
+        return 404;
+    }
+}
+```
+
+修改后：
+
+```bash
+sudo nginx -t
+sudo systemctl reload nginx
+```
+
+也可以让 Nginx 全部反向代理给 Node（Node 会自动托管 `dist/`）：
+
+```nginx
+location / {
+    proxy_pass http://127.0.0.1:5173;
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_read_timeout 60s;
+}
+```
+
+生产环境需要：
+
+```dotenv
+HOST=127.0.0.1
+PORT=5173
+TRUST_PROXY=true
+```
+
+并确保 Node 以 systemd 等方式常驻运行。
 
 ## API 配置
 
@@ -64,86 +159,80 @@ DEEPSEEK_API_KEY=sk-your-key
 
 完整变量和注释见 [.env.example](./.env.example)。
 
+### 前端和 API 分属不同域名
+
+默认同域名部署，`index.html` 中：
+
+```html
+<meta name="quartz-api-base" content="">
+```
+
+保持为空即可。如果前端和 API 分域，把 `index.html` 中的 `quartz-api-base` 改成 API 地址后重新构建，并在 API 端设置：
+
+```dotenv
+ALLOWED_ORIGINS=https://你的前端域名
+```
+
 ### 关于 IP 限流
 
 - 额度由服务端按 IP 维护，浏览器只能展示剩余额度，不能绕过。
 - 默认额度：每分钟 10 次、每天 50 次、每天 50000 tokens。
 - 请求失败（DeepSeek 网络错误/认证错误/超时）会退回本次请求次数。
 - 内存存储：重启 Node 进程后额度清零；多实例部署需要把 `server/quota.mjs` 替换为 Redis 等共享存储。
-- 在 Render / Nginx / 其他反向代理后面部署时，设置 `TRUST_PROXY=true`，否则所有用户都会被识别为同一个代理 IP。
-
-### 部署与静态托管
-
-API 需要 Node 运行环境，**GitHub Pages 只能托管静态文件，不能运行 API**。两种可行方式：
-
-1. **整站部署到 Node 服务**：Render、Railway、VPS、自建服务器等，启动命令使用 `node tools/dev-server.mjs`。
-2. **前端静态托管 + API 单独部署**：
-   - 静态页面的 [index.html](./index.html) 中把 `<meta name="quartz-api-base" content="">` 改成 API 地址（例如 `https://api.example.com`）；
-   - Node 服务上把 `ALLOWED_ORIGINS` 设置为静态站来源（例如 `https://quartz91.github.io`）；
-   - 前端会请求 `{API_BASE}/api/usage` 和 `{API_BASE}/api/chat`。
+- 在 Nginx 后面部署时必须设置 `TRUST_PROXY=true`，否则所有用户都会被识别成同一个代理 IP。
 
 ## 目录结构
 
 ```text
 .
-├─ index.html                 页面结构与模块导航
-├─ favicon.svg                站点图标
+├─ index.html                 Vite 入口与主题引导
 ├─ style.css                  样式入口，只负责 @import
-├─ script.js                  应用入口，只做模块装配
-├─ package.json               dev / start / test 脚本
+├─ public/favicon.svg          站点图标
+├─ vite.config.js             React 插件、开发代理和生产构建
+├─ package.json               dev / dev:api / build / start / test
 ├─ .env.example               环境变量示例
-├─ styles/
-│  ├─ tokens.css              深色 / 浅色主题令牌
-│  ├─ base.css                重置、背景、排版与 section
-│  ├─ components.css          通用按钮、Hero、表单控件、Toast
-│  ├─ modules.css             单卡片模块舞台
-│  ├─ landing.css             吸顶导航、首页模块卡片、模块视图
-│  ├─ labs.css                Markdown 与代码编辑器
-│  ├─ ai.css                  AI 对话界面
-│  └─ responsive.css          响应式
+├─ src/
+│  ├─ main.jsx                React 挂载入口
+│  ├─ App.jsx                 页面骨架
+│  ├─ data/modules.js         首页卡片与模块元数据
+│  ├─ context/                Toast 上下文
+│  ├─ hooks/                  useTheme / useViewRouter / useReducedMotion
+│  ├─ lib/                    路由、下载、Markdown 内部链接
+│  └─ components/
+│     ├─ SiteHeader.jsx       吸顶导航
+│     ├─ HomeView.jsx         Hero 与模块卡片
+│     ├─ ModuleView.jsx       模块视图
+│     ├─ Sakura.jsx           樱花装饰
+│     ├─ TypingText.jsx       打字机
+│     └─ panels/              Markdown、代码编辑器、AI 对话等面板
 ├─ js/
 │  ├─ config.js               API Base 配置
 │  ├─ data/samples.js         默认 Markdown / 代码示例
-│  ├─ modules/
-│  │  ├─ theme.js             主题切换
-│  │  ├─ site-header.js       吸顶导航与移动端菜单
-│  │  ├─ view-router.js       首页 / 模块视图路由与 anime.js 动画
-│  │  ├─ markdown.js          Markdown 解析与渲染
-│  │  ├─ highlighter.js       语法高亮器
-│  │  ├─ markdown-lab.js      Markdown 交互
-│  │  ├─ code-editor.js       代码编辑器
-│  │  ├─ ai-chat.js           DeepSeek 对话界面
-│  │  ├─ typing.js            打字机
-│  │  ├─ skill-bars.js        技能条
-│  │  ├─ sakura.js            樱花
-│  │  └─ page-download.js     HTML 下载
-│  ├─ ui/toast.js             Toast
+│  ├─ modules/markdown.js     Markdown 解析与渲染（React 与测试共用）
+│  ├─ modules/highlighter.js  语法高亮器
 │  └─ utils/                  存储与剪贴板工具
+├─ styles/                    主题、组件、模块与响应式样式
 ├─ server/
 │  ├─ app.mjs                 静态服务 + API 路由
 │  ├─ config.mjs              .env 解析与配置
 │  ├─ deepseek.mjs            DeepSeek 请求封装
 │  └─ quota.mjs               按 IP 的分钟 / 天 / token 额度
-├─ vendor/
-│  ├─ anime.esm.min.js        anime.js 5.1.0（MIT）
-│  └─ LICENSE-animejs.md
-├─ tests/
-│  ├─ markdown.test.mjs
-│  ├─ config.test.mjs
-│  ├─ quota.test.mjs
-│  ├─ deepseek.test.mjs
-│  └─ server.test.mjs
-└─ tools/dev-server.mjs       服务入口
+├─ tests/                     Node 测试
+├─ tools/dev-server.mjs       Node 服务入口
+└─ vendor/LICENSE-animejs.md  anime.js MIT 许可证
 ```
+
+`dist/` 是 `npm run build` 的产物，不提交到仓库。
 
 ## 自定义
 
-- 换主题色：改 `styles/tokens.css` 的 `:root` 与 `:root[data-theme="light"]`。
-- 换示例：改 `js/data/samples.js`。
-- 加语言：在 `js/modules/highlighter.js` 增加规则集，并在 `js/data/samples.js` 补充语言元数据。
-- 改首页卡片：改 [index.html](./index.html) 里的 `.module-card`，样式在 `styles/landing.css`。
-- 改卡片飞入动画：改 `js/modules/view-router.js` 里的 `INCOMING` / `OUTGOING`。
-- 换 API Key：改 `.env` 后重启服务。
+- 首页卡片和导航：改 `src/data/modules.js`，卡片样式在 `styles/landing.css`。
+- 主题色：改 `styles/tokens.css` 的 `:root` 与 `:root[data-theme="light"]`。
+- 卡片飞入动画：改 `src/hooks/useViewRouter.js` 里的 `INCOMING` / `OUTGOING`。
+- Markdown / 代码示例：改 `js/data/samples.js`。
+- 加高亮语言：在 `js/modules/highlighter.js` 增加规则集，并在 `js/data/samples.js` 补充语言元数据。
+- AI 界面：改 `src/components/panels/AiPanel.jsx`。
+- 换 API Key：改 `.env` 后重启 Node。
 
 ## 测试
 
@@ -151,23 +240,13 @@ API 需要 Node 运行环境，**GitHub Pages 只能托管静态文件，不能�
 npm test
 ```
 
-也可以分别直接运行：
-
-```powershell
-node tests/markdown.test.mjs
-node tests/config.test.mjs
-node tests/quota.test.mjs
-node tests/deepseek.test.mjs
-node tests/server.test.mjs
-```
-
-当前共 24 项测试，范围包括 Markdown 安全渲染、高亮器、环境变量加载、按 IP 额度窗口、DeepSeek 错误映射、API 代理与 CORS。
+当前共 24 项测试，覆盖 Markdown 安全渲染、高亮器、环境变量加载、按 IP 额度窗口、DeepSeek 错误映射、API 代理与 CORS。前端交互还需要浏览器测试。
 
 ## 说明
 
-- 除 `vendor/` 中 MIT 许可的 anime.js 外，没有其他第三方前端运行时依赖；后端使用 Node 内置模块。
+- 前端运行时依赖为 React、React DOM、anime.js；它们都由 Vite 打包，不依赖外部 CDN。后端使用 Node 内置模块。
 - API Key 只从服务端环境变量读取，不会下发到浏览器；静态服务会拒绝以点开头的敏感文件（如 `.env`、`.git`）。
-- “下载本页 HTML”会写入当前主题和编辑区内容；导出的文件仍按原目录引用 `style.css` 与 `js/` 资源。
+- “下载本页 HTML”导出的是当前页面的静态快照，会把 CSS 内联进文件并移除脚本；它用于保存当前显示内容，不再保留 React 交互。
 - DeepSeek API 调用可能产生费用；按 IP 的请求与 token 额度用于控制用量。
 - AI 回复由 DeepSeek 生成，可能有误；对话只保存在当前页面的内存中，刷新即清空。
 - 当前的 IP 额度存储在 Node 进程内存中。单进程、单实例可用；如果要水平扩容或跨重启保留额度，请接入 Redis。

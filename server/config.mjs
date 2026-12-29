@@ -2,7 +2,7 @@
    服务端配置
    .env 只保存在服务器上，.gitignore 已忽略，不能提交到仓库。
    ========================================================= */
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -64,9 +64,14 @@ export function loadEnvFile(filePath = resolve(projectRoot, '.env')) {
 
 export function loadConfig(env = process.env) {
   const quotaOffset = Number.parseInt(env.QUOTA_TIMEZONE_OFFSET_MINUTES ?? '', 10);
+  const distRoot = resolve(projectRoot, 'dist');
+  const configuredStaticRoot = String(env.STATIC_ROOT ?? '').trim();
+  const staticRoot = configuredStaticRoot
+    ? resolve(projectRoot, configuredStaticRoot)
+    : (existsSync(resolve(distRoot, 'index.html')) ? distRoot : projectRoot);
 
   return {
-    root: projectRoot,
+    root: staticRoot,
     host: String(env.HOST ?? '').trim() || '127.0.0.1',
     port: integerEnv(env, 'PORT', 5173),
     deepseek: {
